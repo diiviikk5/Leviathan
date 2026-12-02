@@ -5,6 +5,7 @@ import { importFiles } from '../lib/importer';
 import { ACCEPT } from '../lib/media';
 import type { Aspect } from '../lib/types';
 import { Logo, Segmented } from './ui';
+import { Shortcuts } from './Shortcuts';
 
 const ASPECTS: { value: Aspect; label: string; title: string }[] = [
   { value: '9:16', label: '9:16', title: 'Shorts · Reels · TikTok' },
@@ -84,6 +85,7 @@ export function TopBar() {
         <button className="btn-ghost" disabled={!canRedo} onClick={redo} title="Redo (Ctrl+Shift+Z)">
           <Redo2 className="h-4 w-4" />
         </button>
+        <Shortcuts />
         <div className="mx-1.5 h-5 w-px bg-line" />
         <button className="btn-accent" onClick={() => setExportOpen(true)} title="Export (Ctrl+E)">
           <Download className="h-4 w-4" /> Export

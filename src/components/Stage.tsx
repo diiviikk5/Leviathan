@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ChevronFirst, ChevronLast, Crosshair, Loader2, Move, Pause, Play, Repeat, ScanFace } from 'lucide-react';
+import { ChevronFirst, ChevronLast, Crosshair, LayoutTemplate, Loader2, Move, Pause, Play, Repeat, ScanFace } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { Player } from '../lib/player';
 import { aspectRatio, hitOverlay, overlaySize } from '../lib/compositor';
@@ -7,7 +7,9 @@ import { layoutClips, locate } from '../lib/timing';
 import { clamp, fmtTime } from '../lib/util';
 import { cx } from './ui';
 
-export let activePlayer: Player | null = null;
+let activePlayer: Player | null = null;
+// Text measuring for hit-testing/handles never needs the live canvas.
+const measure = new OffscreenCanvas(1, 1).getContext('2d')!;
 
 function TimeReadout() {
   const time = useStore((s) => s.time);
@@ -20,7 +22,26 @@ function TimeReadout() {
   );
 }
 
-function Transport({ loop, setLoop }: { loop: boolean; setLoop: (v: boolean) => void }) {
+/** Where platform UI (buttons, captions, handle) covers a vertical video. Preview-only. */
+function SafeZones() {
+  const zone = 'absolute bg-[repeating-linear-gradient(45deg,rgba(255,84,112,0.22)_0_6px,rgba(255,84,112,0.08)_6px_12px)] border border-danger/40';
+  const label = 'absolute left-1.5 top-1 text-[9px] font-semibold uppercase tracking-wider text-white/80';
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-md">
+      <div className={zone} style={{ left: 0, right: 0, top: 0, height: '9%' }}>
+        <span className={label}>Top bar</span>
+      </div>
+      <div className={zone} style={{ right: 0, width: '15%', top: '42%', height: '40%' }}>
+        <span className={label}>Buttons</span>
+      </div>
+      <div className={zone} style={{ left: 0, right: 0, bottom: 0, height: '18%' }}>
+        <span className={label}>Caption · username · audio</span>
+      </div>
+    </div>
+  );
+}
+
+function Transport({ loop, setLoop, safe, setSafe, vertical }: { loop: boolean; setLoop: (v: boolean) => void; safe: boolean; setSafe: (v: boolean) => void; vertical: boolean }) {
   const playing = useStore((s) => s.playing);
   const { togglePlay, setTime } = useStore.getState();
   return (
@@ -51,6 +72,11 @@ function Transport({ loop, setLoop }: { loop: boolean; setLoop: (v: boolean) => 
         <button className={cx('btn-ghost h-8', loop && 'text-accent')} onClick={() => setLoop(!loop)} title="Loop playback">
           <Repeat className="h-4 w-4" />
         </button>
+        {vertical && (
+          <button className={cx('btn-ghost h-8', safe && 'text-accent')} onClick={() => setSafe(!safe)} title="Show TikTok / Reels / Shorts safe zones">
+            <LayoutTemplate className="h-4 w-4" />
+          </button>
+        )}
       </div>
     </div>
   );
@@ -80,6 +106,7 @@ export function Stage() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [loop, setLoop] = useState(false);
+  const [safe, setSafe] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
   const drag = useRef<Drag | null>(null);
 
@@ -141,8 +168,7 @@ export function Stage() {
     const st = useStore.getState();
     const { x, y } = toCanvas(e);
     const p = activePlayer;
-    const ctx = canvas.current!.getContext('2d')!;
-    const ov = hitOverlay(ctx, st.doc, st.time, x, y, p.W, p.H, p.images);
+    const ov = hitOverlay(measure, st.doc, st.time, x, y, p.W, p.H, p.images);
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
     if (ov) {
       st.selectOverlay(ov.id);
@@ -169,8 +195,7 @@ export function Stage() {
     const st = useStore.getState();
     if (!d) {
       // Hover hints.
-      const ctx = canvas.current!.getContext('2d')!;
-      const ov = hitOverlay(ctx, st.doc, st.time, x, y, p.W, p.H, p.images);
+      const ov = hitOverlay(measure, st.doc, st.time, x, y, p.W, p.H, p.images);
       const cap = st.doc.captions;
       if (ov) setHint('Drag to move');
       else if (cap.enabled && st.doc.words.length && Math.abs(y - cap.y * p.H) < cap.size * p.W * 1.3) setHint('Drag captions up or down');
@@ -219,8 +244,7 @@ export function Stage() {
   let handles: React.ReactNode = null;
   if (selectedOverlay && activePlayer && box.w && time >= selectedOverlay.start && time < selectedOverlay.end) {
     const p = activePlayer;
-    const ctx = canvas.current!.getContext('2d')!;
-    const sz = overlaySize(ctx, selectedOverlay, p.H, p.images);
+    const sz = overlaySize(measure, selectedOverlay, p.H, p.images);
     const k = box.w / p.W;
     const w = sz.w * k + 16, h = sz.h * k + 16;
     const startHandle = (kind: 'overlay-scale' | 'overlay-rotate') => (e: React.PointerEvent) => {
@@ -269,6 +293,7 @@ export function Stage() {
               onPointerUp={onUp}
               onPointerLeave={() => !drag.current && setHint(null)}
             />
+            {safe && aspect === '9:16' && <SafeZones />}
             {handles}
             {hint && (
               <div className="pointer-events-none absolute -bottom-7 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap text-[11px] text-mute">
@@ -278,7 +303,7 @@ export function Stage() {
           </div>
         </div>
       </div>
-      <Transport loop={loop} setLoop={setLoop} />
+      <Transport loop={loop} setLoop={setLoop} safe={safe} setSafe={setSafe} vertical={aspect === '9:16'} />
     </div>
   );
 }

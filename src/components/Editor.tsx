@@ -108,6 +108,10 @@ export function Editor() {
       </div>
       <Timeline />
       {exportOpen && <ExportDialog />}
+      <div className="fixed inset-0 z-[70] hidden flex-col items-center justify-center gap-3 bg-bg p-8 text-center max-[860px]:flex">
+        <div className="text-lg font-semibold">Leviathan needs a bigger screen</div>
+        <p className="max-w-sm text-sm text-dim">The editor is built for desktop and laptop browsers. Your project is autosaved — open this page on a computer to keep editing.</p>
+      </div>
     </div>
   );
 }
