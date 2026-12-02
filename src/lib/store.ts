@@ -20,7 +20,24 @@ export const emptyDoc = (): Doc => ({
   captions: { ...DEFAULT_CAPTIONS },
   overlays: [],
   format: { aspect: '9:16', fit: 'smart', bgColor: '#101014', smoothness: 0.6 },
+  look: { preset: 'none', intensity: 0.8 },
+  progress: { enabled: false, color: '#3cf0c8', position: 'top', thickness: 0.006 },
+  music: null,
 });
+
+/** Fill in fields added after a project was saved. */
+export function normalizeDoc(d: Partial<Doc>): Doc {
+  const base = emptyDoc();
+  return {
+    ...base,
+    ...d,
+    captions: { ...base.captions, ...d.captions },
+    format: { ...base.format, ...d.format },
+    look: { ...base.look, ...d.look },
+    progress: { ...base.progress, ...d.progress },
+    music: d.music ?? null,
+  } as Doc;
+}
 
 interface State {
   sources: Record<string, Source>;

@@ -26,7 +26,7 @@ export function StickersPanel() {
               <button
                 key={e}
                 onClick={() => add(e)}
-                className="grid aspect-square place-items-center rounded-lg text-[24px] transition hover:scale-110 hover:bg-white/[0.06] active:scale-95"
+                className="grid aspect-square place-items-center rounded-[10px] border-2 border-transparent text-[24px] transition-all duration-200 hover:-translate-y-0.5 hover:border-ink hover:bg-card hover:shadow-[0_2px_0_0_var(--ink)] active:translate-y-0.5"
                 title="Add at playhead"
               >
                 {e}

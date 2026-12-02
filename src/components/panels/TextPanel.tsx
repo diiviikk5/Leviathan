@@ -49,12 +49,12 @@ export function TextPanel() {
             <button
               key={p.name}
               onClick={() => addOverlay(p.o)}
-              className="group relative grid h-[72px] place-items-center overflow-hidden rounded-lg border border-line bg-gradient-to-br from-[#1b2030] to-[#0c0e14] transition hover:border-line-2"
+              className="group relative grid h-[72px] place-items-center overflow-hidden rounded-[12px] border-2 border-ink bg-[#2a2534] shadow-[0_2px_0_0_var(--ink)] transition-transform duration-200 hover:-translate-y-0.5"
             >
               <span className="text-[16px] transition group-hover:scale-105" style={p.preview}>
                 {p.o.content}
               </span>
-              <span className="absolute bottom-1 left-1.5 text-[9px] font-medium uppercase tracking-wider text-white/40">{p.name}</span>
+              <span className="absolute bottom-1 left-1.5 font-pix text-[8.5px] uppercase text-white/60">{p.name}</span>
             </button>
           ))}
         </div>

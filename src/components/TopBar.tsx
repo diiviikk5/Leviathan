@@ -4,7 +4,7 @@ import { useStore } from '../lib/store';
 import { importFiles } from '../lib/importer';
 import { ACCEPT } from '../lib/media';
 import type { Aspect } from '../lib/types';
-import { Logo, Segmented } from './ui';
+import { Logo, Segmented, ThemeToggle } from './ui';
 import { Shortcuts } from './Shortcuts';
 
 const ASPECTS: { value: Aspect; label: string; title: string }[] = [
@@ -16,10 +16,12 @@ const ASPECTS: { value: Aspect; label: string; title: string }[] = [
 ];
 
 function AspectIcon({ a }: { a: Aspect }) {
-  const dims: Record<Aspect, [number, number]> = { '9:16': [7, 12], '1:1': [10, 10], '4:5': [9, 11], '16:9': [13, 7.5], source: [12, 9] };
+  const dims: Record<Aspect, [number, number]> = { '9:16': [8, 13], '1:1': [11, 11], '4:5': [10, 12], '16:9': [14, 8], source: [13, 10] };
   const [w, h] = dims[a];
-  return <span className="inline-block rounded-[2px] border-[1.5px] border-current opacity-70" style={{ width: w, height: h }} />;
+  return <span className="inline-block rounded-[2px] border-2 border-current" style={{ width: w, height: h }} />;
 }
+
+const CLOSE_MSG = 'Close this project? It stays autosaved on this device — you can resume it from the start screen.';
 
 export function TopBar() {
   const name = useStore((s) => Object.values(s.sources)[0]?.name ?? 'Untitled');
@@ -30,23 +32,17 @@ export function TopBar() {
   const input = useRef<HTMLInputElement>(null);
 
   return (
-    <header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-line bg-ink-0 px-3">
-      <button
-        className="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-white/5"
-        title="Close project"
-        onClick={() => {
-          if (confirm('Close this project? It stays autosaved on this device — you can resume it from the start screen.')) reset();
-        }}
-      >
-        <Logo className="h-7 w-7" />
+    <header className="flex h-[60px] shrink-0 items-center gap-3 border-b-2 border-ink bg-paper px-3">
+      <button className="rounded-[10px] p-0.5 transition-transform hover:-rotate-6" title="Close project" onClick={() => confirm(CLOSE_MSG) && reset()}>
+        <Logo className="h-9 w-9" />
       </button>
       <div className="min-w-0">
-        <div className="max-w-[220px] truncate text-[13px] font-medium">{name}</div>
-        <div className="flex items-center gap-1 text-[11px] text-mute">
-          <Lock className="h-2.5 w-2.5 text-accent" /> Local only · autosaved
+        <div className="max-w-[220px] truncate text-[15px] font-bold tracking-[-0.02em]">{name}</div>
+        <div className="flex items-center gap-1.5 font-pix text-[9.5px] uppercase text-mute">
+          <Lock className="h-2.5 w-2.5" /> local · autosaved
         </div>
       </div>
-      <button className="btn-ghost ml-1" title="Add another clip" onClick={() => input.current?.click()}>
+      <button className="btn ml-2 h-9" title="Add another clip" onClick={() => input.current?.click()}>
         <Plus className="h-4 w-4" /> Add clip
       </button>
       <input
@@ -78,19 +74,19 @@ export function TopBar() {
         />
       </div>
 
-      <div className="flex items-center gap-1">
-        <button className="btn-ghost" disabled={!canUndo} onClick={undo} title="Undo (Ctrl+Z)">
+      <div className="flex items-center gap-1.5">
+        <button className="btn-ghost h-9 w-9 px-0" disabled={!canUndo} onClick={undo} title="Undo (Ctrl+Z)">
           <Undo2 className="h-4 w-4" />
         </button>
-        <button className="btn-ghost" disabled={!canRedo} onClick={redo} title="Redo (Ctrl+Shift+Z)">
+        <button className="btn-ghost h-9 w-9 px-0" disabled={!canRedo} onClick={redo} title="Redo (Ctrl+Shift+Z)">
           <Redo2 className="h-4 w-4" />
         </button>
         <Shortcuts />
-        <div className="mx-1.5 h-5 w-px bg-line" />
-        <button className="btn-accent" onClick={() => setExportOpen(true)} title="Export (Ctrl+E)">
+        <ThemeToggle />
+        <button className="btn-accent ml-1.5 h-10 px-5 text-[14px]" onClick={() => setExportOpen(true)} title="Export (Ctrl+E)">
           <Download className="h-4 w-4" /> Export
         </button>
-        <button className="btn-ghost" title="Close project" onClick={() => confirm('Close this project? It stays autosaved on this device — you can resume it from the start screen.') && reset()}>
+        <button className="btn-ghost h-9 w-9 px-0" title="Close project" onClick={() => confirm(CLOSE_MSG) && reset()}>
           <X className="h-4 w-4" />
         </button>
       </div>

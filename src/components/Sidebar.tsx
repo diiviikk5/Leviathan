@@ -17,30 +17,46 @@ const ITEMS: { id: Panel; label: string; icon: typeof Captions }[] = [
   { id: 'text', label: 'Text', icon: Type },
 ];
 
+const COLORS: Record<Panel, string> = {
+  captions: 'var(--lime)',
+  format: 'var(--sun)',
+  speed: 'var(--sky)',
+  audio: 'var(--coral)',
+  stickers: 'var(--heart)',
+  text: 'var(--violet)',
+};
+
 export function Sidebar() {
   const panel = useStore((s) => s.panel);
   const setPanel = useStore((s) => s.setPanel);
   const transcribing = useStore((s) => s.transcribeJob.status === 'running');
   return (
-    <aside className="flex shrink-0 border-r border-line bg-ink-0">
-      <nav className="flex w-[68px] flex-col items-center gap-1 border-r border-line py-2">
-        {ITEMS.map((it) => (
-          <button
-            key={it.id}
-            onClick={() => setPanel(it.id)}
-            className={cx(
-              'relative flex w-[58px] flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium transition',
-              panel === it.id ? 'bg-white/[0.06] text-fg' : 'text-mute hover:bg-white/[0.03] hover:text-dim',
-            )}
-          >
-            {panel === it.id && <span className="absolute -left-[5px] top-2 bottom-2 w-[3px] rounded-r bg-accent" />}
-            <it.icon className={cx('h-[18px] w-[18px]', panel === it.id && 'text-accent')} />
-            {it.label}
-            {it.id === 'captions' && transcribing && <span className="absolute right-2 top-1.5 h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />}
-          </button>
-        ))}
+    <aside className="flex shrink-0 border-r-2 border-ink bg-paper">
+      <nav className="flex w-[76px] flex-col items-center gap-1.5 border-r-2 border-ink bg-paper-2 py-3">
+        {ITEMS.map((it) => {
+          const on = panel === it.id;
+          return (
+            <button
+              key={it.id}
+              onClick={() => setPanel(it.id)}
+              className={cx(
+                'group relative flex w-[62px] flex-col items-center gap-1.5 rounded-[12px] border-2 py-2 text-[11px] font-semibold transition-all duration-200',
+                on ? 'border-ink bg-card text-fg shadow-[0_3px_0_0_var(--ink)]' : 'border-transparent text-dim hover:border-ink/30 hover:bg-card/60',
+              )}
+            >
+              <span
+                className={cx('grid h-8 w-8 place-items-center rounded-[9px] border-2 transition-colors', on ? 'border-ink text-[#17121f]' : 'border-transparent')}
+                style={on ? { background: COLORS[it.id] } : undefined}
+              >
+                <it.icon className="h-[17px] w-[17px]" />
+              </span>
+              {it.label}
+              {it.id === 'captions' && transcribing && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 animate-pulse rounded-[3px] border-2 border-ink bg-lime" />}
+            </button>
+          );
+        })}
       </nav>
-      <div className="w-[320px] overflow-y-auto" key={panel}>
+      <div className="w-[330px] overflow-y-auto" key={panel}>
         <div className="animate-in">
           {panel === 'captions' && <CaptionsPanel />}
           {panel === 'format' && <FormatPanel />}

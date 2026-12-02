@@ -21,8 +21,8 @@ export function Toaster() {
         visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0',
       )}
     >
-      <div className="flex max-w-[520px] items-center gap-2.5 rounded-xl border border-line-2 bg-ink-2/95 px-4 py-2.5 text-[13px] shadow-2xl backdrop-blur">
-        <Icon className={cx('h-4 w-4 shrink-0', toast.tone === 'error' ? 'text-danger' : toast.tone === 'success' ? 'text-accent' : 'text-dim')} />
+      <div className="flex max-w-[520px] items-center gap-2.5 rounded-[12px] border-2 border-ink bg-card px-4 py-2.5 text-[14px] font-semibold shadow-[0_4px_0_0_var(--ink)]">
+        <Icon className={cx('h-4 w-4 shrink-0', toast.tone === 'error' ? 'text-coral' : toast.tone === 'success' ? 'text-mint' : 'text-dim')} />
         <span>{toast.text}</span>
       </div>
     </div>

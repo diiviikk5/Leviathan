@@ -25,7 +25,7 @@ function RampCurve({ preset, active }: { preset: RampPreset; active: boolean }) 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-9 w-full">
       <line x1="0" x2={W} y1={mid} y2={mid} stroke="currentColor" strokeOpacity="0.12" strokeDasharray="2 3" />
-      <polyline points={pts.join(' ')} fill="none" stroke={active ? 'var(--color-accent)' : 'currentColor'} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" opacity={active ? 1 : 0.6} />
+      <polyline points={pts.join(' ')} fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" opacity={active ? 1 : 0.6} />
     </svg>
   );
 }
@@ -57,8 +57,8 @@ export function SpeedPanel() {
                 key={q}
                 onClick={() => set({ speed: q })}
                 className={cx(
-                  'h-7 rounded-md border text-[11px] font-medium transition',
-                  Math.abs(clip.speed - q) < 0.001 ? 'border-accent/60 bg-accent/10 text-accent' : 'border-line text-dim hover:border-line-2 hover:text-fg',
+                  'h-8 rounded-[9px] text-[11.5px] font-bold',
+                  Math.abs(clip.speed - q) < 0.001 ? 'opt opt-on' : 'opt',
                 )}
               >
                 {q}×
@@ -76,12 +76,12 @@ export function SpeedPanel() {
               onClick={() => set({ ramp: r })}
               title={RAMPS[r].hint}
               className={cx(
-                'rounded-lg border px-2.5 pb-2 pt-1.5 text-left text-dim transition',
-                clip.ramp === r ? 'border-accent/60 bg-accent/[0.07]' : 'border-line hover:border-line-2',
+                'rounded-[12px] px-2.5 pb-2 pt-1.5 text-left',
+                clip.ramp === r ? 'opt opt-on' : 'opt',
               )}
             >
               <RampCurve preset={r} active={clip.ramp === r} />
-              <div className={cx('text-[12px] font-semibold', clip.ramp === r ? 'text-fg' : 'text-dim')}>{RAMPS[r].label}</div>
+              <div className={cx('text-[12px] font-semibold', 'text-current')}>{RAMPS[r].label}</div>
               <div className="text-[10px] leading-snug text-mute">{RAMPS[r].hint}</div>
             </button>
           ))}

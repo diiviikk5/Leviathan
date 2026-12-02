@@ -71,7 +71,7 @@ export function OverlayInspector() {
                     type="checkbox"
                     checked={!!ov.bg}
                     onChange={(e) => set({ bg: e.target.checked ? '#000000' : undefined })}
-                    className="accent-[var(--color-accent)]"
+                    className="h-4 w-4 accent-[#c6f432]"
                   />
                   {ov.bg && <input type="color" className="swatch" value={ov.bg} onChange={(e) => set({ bg: e.target.value }, `bg-${ov.id}`)} />}
                 </div>

@@ -1,5 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource/silkscreen/400.css';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 import '@fontsource/montserrat/600.css';
@@ -14,6 +16,7 @@ import '@fontsource/anton';
 import '@fontsource/bebas-neue';
 import '@fontsource/permanent-marker';
 import './index.css';
+import './lib/theme';
 import App from './App';
 
 if (import.meta.env.DEV) {

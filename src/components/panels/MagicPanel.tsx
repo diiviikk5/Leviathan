@@ -31,7 +31,7 @@ export function MagicPanel() {
 
         <div className="card p-4">
           <div className="flex items-center gap-2 text-[14px] font-semibold">
-            <AudioLines className="h-4 w-4 text-accent" /> Remove silences
+            <span className="grid h-7 w-7 place-items-center rounded-[8px] border-2 border-ink bg-coral text-white"><AudioLines className="h-4 w-4" /></span> Remove silences
           </div>
           <p className="mt-1 text-[12px] leading-relaxed text-mute">
             Cuts dead air between sentences for a tighter, punchier edit. {words.length ? 'Uses your transcript for precise cuts.' : 'Uses audio levels (generate captions for word-accurate cuts).'}
@@ -58,7 +58,7 @@ export function MagicPanel() {
 
         <div className="card mt-3 p-4">
           <div className="flex items-center gap-2 text-[14px] font-semibold">
-            <MessageSquareX className="h-4 w-4 text-accent" /> Remove filler words
+            <span className="grid h-7 w-7 place-items-center rounded-[8px] border-2 border-ink bg-sun text-[#17121f]"><MessageSquareX className="h-4 w-4" /></span> Remove filler words
           </div>
           <p className="mt-1 text-[12px] leading-relaxed text-mute">
             {words.length ? `Found ${fillerCount} “um”, “uh” and friends in your transcript.` : 'Generate captions first — fillers are found in the transcript.'}

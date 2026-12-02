@@ -83,11 +83,11 @@ export function ExportDialog() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm animate-in" onPointerDown={(e) => e.target === e.currentTarget && state !== 'running' && close()}>
-      <div className="w-[460px] overflow-hidden rounded-2xl border border-line-2 bg-ink-1 shadow-2xl animate-up">
-        <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+    <div className="fixed inset-0 z-50 grid place-items-center bg-[#17121f]/50 backdrop-blur-[3px] animate-in" onPointerDown={(e) => e.target === e.currentTarget && state !== 'running' && close()}>
+      <div className="w-[460px] overflow-hidden rounded-[var(--r-lg)] border-2 border-ink bg-card shadow-[0_8px_0_0_var(--ink)] animate-up">
+        <div className="flex items-center justify-between border-b-2 border-ink bg-lime px-5 py-3.5 text-[#17121f]">
           <div className="flex items-center gap-2 text-[15px] font-semibold">
-            <Film className="h-4 w-4 text-accent" /> Export video
+            <Film className="h-4 w-4" /> Export video
           </div>
           <button className="btn-ghost h-7 w-7 px-0" onClick={close}>
             <X className="h-4 w-4" />
@@ -96,11 +96,11 @@ export function ExportDialog() {
 
         {state === 'done' && result ? (
           <div className="p-5">
-            <div className="mx-auto overflow-hidden rounded-xl border border-line bg-black" style={{ maxWidth: result.width > result.height ? 420 : 220 }}>
+            <div className="mx-auto overflow-hidden rounded-xl border-2 border-ink bg-black shadow-[0_4px_0_0_var(--ink)]" style={{ maxWidth: result.width > result.height ? 420 : 220 }}>
               <video src={url} controls autoPlay muted loop playsInline className="block w-full" />
             </div>
             <div className="mt-4 flex items-center gap-2 text-[13px]">
-              <CheckCircle2 className="h-4 w-4 text-accent" />
+              <CheckCircle2 className="h-4 w-4 text-mint" />
               <span>
                 {result.width}×{result.height} · {fmtTime(result.duration, true)} · {fmtBytes(result.blob.size)}
               </span>
@@ -169,15 +169,15 @@ export function ExportDialog() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-[12px]">
                   <span className="flex items-center gap-1.5 text-dim">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" /> {phaseLabel[prog.phase]}
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> {phaseLabel[prog.phase]}
                   </span>
                   <span className="tnum font-mono text-mute">
                     {prog.phase === 'video' && prog.fps ? `${prog.fps.toFixed(0)} fps · ${Math.ceil(prog.eta ?? 0)}s left` : ''}
                   </span>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                <div className="h-4 overflow-hidden rounded-md border-2 border-ink bg-paper-2">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-accent to-[#6ee7ff] transition-[width] duration-200"
+                    className="h-full bg-lime bg-[repeating-linear-gradient(90deg,transparent_0_8px,rgb(0_0_0/.12)_8px_10px)] transition-[width] duration-200"
                     style={{ width: `${Math.round((prog.phase === 'video' ? prog.progress : prog.phase === 'finalize' ? 1 : 0.02) * 100)}%` }}
                   />
                 </div>
@@ -191,7 +191,7 @@ export function ExportDialog() {
                   Cancel
                 </button>
               ) : (
-                <button className={cx('btn-accent flex-1 h-10')} onClick={start}>
+                <button className={cx('btn-accent btn-lg flex-1')} onClick={start}>
                   <Zap className="h-4 w-4" /> Export MP4
                 </button>
               )}

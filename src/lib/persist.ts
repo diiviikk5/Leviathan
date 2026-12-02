@@ -1,7 +1,7 @@
 // Autosave to IndexedDB — the project (and a local copy of the media) survives
 // reloads and crashes. Nothing here ever touches the network.
 
-import { useStore } from './store';
+import { normalizeDoc, useStore } from './store';
 import type { Doc } from './types';
 
 const DB = 'leviathan';
@@ -113,7 +113,7 @@ export function rehydrateImages(saved: Saved): Doc {
     map.set(oldUrl, url);
     blobCache.set(url, blob);
   }
-  const doc = structuredClone(saved.doc);
+  const doc = normalizeDoc(structuredClone(saved.doc));
   for (const o of doc.overlays) if (o.kind === 'image') o.content = map.get(o.content) ?? o.content;
   return doc;
 }

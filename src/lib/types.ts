@@ -121,12 +121,40 @@ export interface FormatSettings {
   smoothness: number;
 }
 
+export type LookPreset = 'none' | 'vivid' | 'punchy' | 'warm' | 'cool' | 'film' | 'fade' | 'mono' | 'noir';
+
+export interface Look {
+  preset: LookPreset;
+  intensity: number; // 0..1
+}
+
+export interface ProgressBar {
+  enabled: boolean;
+  color: string;
+  position: 'top' | 'bottom';
+  thickness: number; // fraction of output height
+}
+
+export interface Music {
+  id: string;
+  name: string;
+  volume: number; // 0..1.5
+  /** where in the song the edit starts (s) */
+  offset: number;
+  /** how much to lower music under speech, 0..1 */
+  duck: number;
+  fadeOut: boolean;
+}
+
 export interface Doc {
   clips: Clip[];
   words: Word[];
   captions: CaptionStyle;
   overlays: Overlay[];
   format: FormatSettings;
+  look: Look;
+  progress: ProgressBar;
+  music: Music | null;
 }
 
 export interface ExportSettings {

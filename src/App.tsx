@@ -51,10 +51,10 @@ export default function App() {
     <>
       {hasMedia ? <Editor /> : <Landing />}
       {dragging && (
-        <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-bg/70 backdrop-blur-sm animate-in">
-          <div className="rounded-2xl border-2 border-dashed border-accent/70 bg-accent/5 px-14 py-10 text-center">
-            <div className="text-lg font-semibold">Drop to {hasMedia ? 'add to timeline' : 'start editing'}</div>
-            <div className="mt-1 text-sm text-dim">Stays on your device. Always.</div>
+        <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-paper/80 backdrop-blur-[3px] animate-in">
+          <div className="rotate-[-1.5deg] rounded-[var(--r-lg)] border-2 border-dashed border-ink bg-lime px-14 py-10 text-center text-[#17121f] shadow-[0_8px_0_0_var(--ink)]">
+            <div className="text-[26px] font-[760] tracking-[-0.03em]">Drop to {hasMedia ? 'add to timeline' : 'start editing'}</div>
+            <div className="mt-1 font-pix text-[11px] uppercase">stays on your device. always.</div>
           </div>
         </div>
       )}

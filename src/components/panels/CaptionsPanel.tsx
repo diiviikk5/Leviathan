@@ -29,7 +29,7 @@ function Generate({ compact }: { compact?: boolean }) {
       {!compact && (
         <>
           <div className="flex items-center gap-2">
-            <div className="grid h-8 w-8 place-items-center rounded-lg bg-accent/10 text-accent">
+            <div className="grid h-9 w-9 place-items-center rounded-[10px] border-2 border-ink bg-lime text-[#17121f] shadow-[0_2px_0_0_var(--ink)]">
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
@@ -50,8 +50,8 @@ function Generate({ compact }: { compact?: boolean }) {
                 onClick={() => setModel(m)}
                 title={MODELS[m].hint}
                 className={cx(
-                  'rounded-lg border px-2 py-2 text-left transition',
-                  model === m ? 'border-accent/60 bg-accent/[0.07]' : 'border-line hover:border-line-2',
+                  'rounded-[10px] px-2 py-2 text-left',
+                  model === m ? 'opt opt-on' : 'opt',
                 )}
               >
                 <div className="text-[12px] font-semibold">{MODELS[m].label}</div>
@@ -109,12 +109,12 @@ function PresetGrid() {
             key={p}
             onClick={() => set({ ...CAPTION_PRESETS[p].style, preset: p })}
             className={cx(
-              'relative h-[62px] overflow-hidden rounded-lg border bg-gradient-to-br from-[#1b2030] to-[#0c0e14] transition',
-              active ? 'border-accent ring-1 ring-accent/40' : 'border-line hover:border-line-2',
+              'relative h-[64px] overflow-hidden rounded-[12px] border-2 border-ink bg-[#2a2534] transition-transform duration-200 hover:-translate-y-0.5',
+              active ? 'shadow-[0_0_0_3px_var(--lime),0_3px_0_3px_var(--ink)]' : 'shadow-[0_2px_0_0_var(--ink)]',
             )}
           >
             <PresetSample preset={p} style={st} />
-            <span className="absolute bottom-1 left-1.5 text-[9px] font-medium uppercase tracking-wider text-white/50">{CAPTION_PRESETS[p].label}</span>
+            <span className="absolute bottom-1 left-1.5 font-pix text-[8.5px] uppercase text-white/60">{CAPTION_PRESETS[p].label}</span>
           </button>
         );
       })}
@@ -202,10 +202,10 @@ function PageRow({ page, words }: { page: Page; words: Map<string, Word> }) {
     <div
       className={cx(
         'group flex gap-2 rounded-lg px-2 py-1.5 transition',
-        active ? 'bg-accent/[0.08]' : 'hover:bg-white/[0.03]',
+        active ? 'bg-lime/60 text-[#17121f]' : 'hover:bg-paper-2',
       )}
     >
-      <button className="tnum mt-0.5 shrink-0 font-mono text-[10px] text-mute hover:text-accent" onClick={() => setTime(page.start + 0.001)}>
+      <button className="tnum mt-0.5 shrink-0 font-mono text-[10px] text-mute hover:text-fg" onClick={() => setTime(page.start + 0.001)}>
         {fmtTime(page.start)}
       </button>
       {editing ? (

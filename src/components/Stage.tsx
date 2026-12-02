@@ -15,7 +15,7 @@ function TimeReadout() {
   const time = useStore((s) => s.time);
   const total = useStore((s) => layoutClips(s.doc.clips).total);
   return (
-    <div className="tnum font-mono text-[12px]">
+    <div className="tnum inline-flex items-center rounded-[9px] border-2 border-ink bg-card px-2.5 py-1 font-mono text-[12.5px] font-semibold shadow-[0_2px_0_0_var(--ink)]">
       <span className="text-fg">{fmtTime(time, true)}</span>
       <span className="text-mute"> / {fmtTime(total, true)}</span>
     </div>
@@ -25,7 +25,7 @@ function TimeReadout() {
 /** Where platform UI (buttons, captions, handle) covers a vertical video. Preview-only. */
 function SafeZones() {
   const zone = 'absolute bg-[repeating-linear-gradient(45deg,rgba(255,84,112,0.22)_0_6px,rgba(255,84,112,0.08)_6px_12px)] border border-danger/40';
-  const label = 'absolute left-1.5 top-1 text-[9px] font-semibold uppercase tracking-wider text-white/80';
+  const label = 'absolute left-1.5 top-1 font-pix text-[8.5px] uppercase text-white';
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-md">
       <div className={zone} style={{ left: 0, right: 0, top: 0, height: '9%' }}>
@@ -45,35 +45,35 @@ function Transport({ loop, setLoop, safe, setSafe, vertical }: { loop: boolean; 
   const playing = useStore((s) => s.playing);
   const { togglePlay, setTime } = useStore.getState();
   return (
-    <div className="flex h-12 shrink-0 items-center justify-center gap-4">
-      <div className="w-[150px] text-right">
+    <div className="flex h-[68px] shrink-0 items-center justify-center gap-5 border-t-2 border-ink bg-paper">
+      <div className="flex w-[180px] justify-end">
         <TimeReadout />
       </div>
       <div className="flex items-center gap-1">
-        <button className="btn-ghost h-8 w-8 px-0" title="Go to start (Home)" onClick={() => setTime(0)}>
+        <button className="btn-ghost h-10 w-10 px-0" title="Go to start (Home)" onClick={() => setTime(0)}>
           <ChevronFirst className="h-4 w-4" />
         </button>
         <button
-          className="grid h-10 w-10 place-items-center rounded-full bg-fg text-bg transition hover:scale-105 active:scale-95"
+          className="btn-accent h-12 w-12 rounded-full px-0"
           onClick={togglePlay}
           title="Play / pause (Space)"
         >
-          {playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}
+          {playing ? <Pause className="h-5 w-5 fill-current" /> : <Play className="ml-0.5 h-5 w-5 fill-current" />}
         </button>
         <button
-          className="btn-ghost h-8 w-8 px-0"
+          className="btn-ghost h-10 w-10 px-0"
           title="Go to end (End)"
           onClick={() => setTime(layoutClips(useStore.getState().doc.clips).total)}
         >
           <ChevronLast className="h-4 w-4" />
         </button>
       </div>
-      <div className="w-[150px]">
-        <button className={cx('btn-ghost h-8', loop && 'text-accent')} onClick={() => setLoop(!loop)} title="Loop playback">
+      <div className="flex w-[180px] gap-1.5">
+        <button className={cx('btn h-9 w-9 px-0', loop && 'bg-lime text-[#17121f]')} onClick={() => setLoop(!loop)} title="Loop playback">
           <Repeat className="h-4 w-4" />
         </button>
         {vertical && (
-          <button className={cx('btn-ghost h-8', safe && 'text-accent')} onClick={() => setSafe(!safe)} title="Show TikTok / Reels / Shorts safe zones">
+          <button className={cx('btn h-9 w-9 px-0', safe && 'bg-heart text-white')} onClick={() => setSafe(!safe)} title="Show TikTok / Reels / Shorts safe zones">
             <LayoutTemplate className="h-4 w-4" />
           </button>
         )}
@@ -87,8 +87,8 @@ function SmartBadge() {
   const fit = useStore((s) => s.doc.format.fit);
   if (fit !== 'smart' || job.status === 'idle') return null;
   return (
-    <div className="chip absolute left-3 top-3 z-10 bg-ink-1/80 backdrop-blur">
-      {job.status === 'running' ? <Loader2 className="h-3 w-3 animate-spin text-accent" /> : <ScanFace className="h-3 w-3 text-accent" />}
+    <div className="chip absolute left-4 top-4 z-10">
+      {job.status === 'running' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ScanFace className="h-3.5 w-3.5" />}
       {job.message}
     </div>
   );
@@ -119,6 +119,7 @@ export function Stage() {
   useEffect(() => {
     const p = new Player(canvas.current!);
     activePlayer = p;
+    if (import.meta.env.DEV) (window as unknown as { __lvPlayer: Player }).__lvPlayer = p;
     return () => {
       p.destroy();
       activePlayer = null;
@@ -138,7 +139,7 @@ export function Stage() {
   useLayoutEffect(() => {
     const el = wrap.current!;
     const ro = new ResizeObserver(() => {
-      const pad = 28;
+      const pad = 36;
       const aw = el.clientWidth - pad * 2;
       const ah = el.clientHeight - pad * 2;
       let w = aw, h = aw / ratio;
@@ -261,32 +262,32 @@ export function Stage() {
         className="pointer-events-none absolute"
         style={{ left: selectedOverlay.x * box.w, top: selectedOverlay.y * box.h, width: w, height: h, transform: `translate(-50%,-50%) rotate(${selectedOverlay.rotation}deg)` }}
       >
-        <div className="absolute inset-0 rounded-md border border-accent/80 shadow-[0_0_0_1px_rgba(0,0,0,0.4)]" />
+        <div className="absolute inset-0 rounded-md border-2 border-dashed border-lime shadow-[0_0_0_2px_#17121f]" />
         <div
           onPointerDown={startHandle('overlay-scale')}
           onPointerMove={onMove}
           onPointerUp={onUp}
-          className="pointer-events-auto absolute -bottom-1.5 -right-1.5 h-3 w-3 cursor-nwse-resize rounded-full border-2 border-accent bg-white"
+          className="pointer-events-auto absolute -bottom-1.5 -right-1.5 h-3 w-3 cursor-nwse-resize rounded-[4px] border-2 border-[#17121f] bg-lime"
         />
         <div
           onPointerDown={startHandle('overlay-rotate')}
           onPointerMove={onMove}
           onPointerUp={onUp}
-          className="pointer-events-auto absolute -top-6 left-1/2 h-3 w-3 -translate-x-1/2 cursor-grab rounded-full border-2 border-accent bg-white"
+          className="pointer-events-auto absolute -top-6 left-1/2 h-3 w-3 -translate-x-1/2 cursor-grab rounded-full border-2 border-[#17121f] bg-lime"
         />
       </div>
     );
   }
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col checker">
+    <div className="flex min-w-0 flex-1 flex-col dotgrid">
       <div ref={wrap} className="relative min-h-0 flex-1">
         <SmartBadge />
         <div className="absolute inset-0 grid place-items-center">
           <div className="relative" style={{ width: box.w, height: box.h }}>
             <canvas
               ref={canvas}
-              className="block h-full w-full rounded-md glow-ring"
+              className="block h-full w-full rounded-[10px] frame-shadow"
               style={{ cursor: hint === 'Drag to move' ? 'move' : hint?.startsWith('Drag captions') ? 'ns-resize' : 'grab' }}
               onPointerDown={onDown}
               onPointerMove={onMove}
@@ -296,7 +297,7 @@ export function Stage() {
             {safe && aspect === '9:16' && <SafeZones />}
             {handles}
             {hint && (
-              <div className="pointer-events-none absolute -bottom-7 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap text-[11px] text-mute">
+              <div className="pointer-events-none absolute -bottom-9 left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap font-pix text-[9.5px] uppercase text-dim">
                 {hint.startsWith('Drag to nudge') ? <Crosshair className="h-3 w-3" /> : <Move className="h-3 w-3" />} {hint}
               </div>
             )}

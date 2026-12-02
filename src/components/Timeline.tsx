@@ -6,6 +6,7 @@ import { buildPages, timelineWords } from '../lib/captions';
 import type { Clip, Overlay, Source } from '../lib/types';
 import { clamp, fmtTime } from '../lib/util';
 import { cx, Kbd } from './ui';
+import { cssVar, useTheme } from '../lib/theme';
 
 const PAD = 14;
 const RULER_H = 24;
@@ -28,13 +29,17 @@ function drawTrack(
   total: number,
 ) {
   const dpr = ctx.canvas.width / W;
+  const ink = cssVar('--ink') || '#17121f';
+  const muted = cssVar('--muted') || '#6c6477';
+  const lime = cssVar('--lime') || '#c6f432';
+  const track = cssVar('--track') || '#ddd5c3';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, RULER_H + VIDEO_H);
 
   // Ruler
   const step = niceStep(pps);
   const minor = step / 5;
-  ctx.font = '500 10px "JetBrains Mono Variable", monospace';
+  ctx.font = '600 10px "JetBrains Mono Variable", monospace';
   ctx.textBaseline = 'middle';
   const tStart = Math.max(0, (scroll - PAD) / pps);
   const tEnd = (scroll + W) / pps;
@@ -43,17 +48,20 @@ function drawTrack(
     const t = k * minor;
     const x = PAD + t * pps - scroll;
     const major = k % perMajor === 0;
-    ctx.fillStyle = major ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.1)';
+    ctx.fillStyle = major ? ink : muted;
+    ctx.globalAlpha = major ? 0.8 : 0.35;
     ctx.fillRect(Math.round(x), major ? 13 : 18, 1, major ? 11 : 6);
     if (major) {
-      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = muted;
       ctx.fillText(step < 1 ? `${fmtTime(t)}.${String(Math.round((t % 1) * 100) % 100).padStart(2, '0')}` : fmtTime(t), x + 4, 8);
     }
   }
   // End marker
   const endX = PAD + total * pps - scroll;
-  ctx.fillStyle = 'rgba(255,255,255,0.15)';
-  ctx.fillRect(endX, 0, 1, RULER_H);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = ink;
+  ctx.fillRect(endX, 0, 2, RULER_H);
 
   // Clips
   let start = 0;
@@ -69,9 +77,9 @@ function drawTrack(
     const src = sources[clip.sourceId];
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(x0 + 1, top, Math.max(1, w - 2), h, 7);
+    ctx.roundRect(x0 + 1, top, Math.max(1, w - 2), h, 9);
     ctx.clip();
-    ctx.fillStyle = '#161a26';
+    ctx.fillStyle = track;
     ctx.fillRect(x0, top, w, h);
     // Filmstrip
     if (src?.thumbs.length) {
@@ -86,14 +94,14 @@ function drawTrack(
       }
     }
     // Waveform
-    ctx.fillStyle = '#0d1018';
+    ctx.fillStyle = '#17121f';
     ctx.fillRect(x0, top + thumbH, w, h - thumbH);
     if (src?.peaks) {
       const peaks = src.peaks;
       const pr = src.peaksPerSecond;
       const base = top + h - 2;
       const amp = h - thumbH - 4;
-      ctx.fillStyle = clip.volume > 0 ? 'rgba(60,240,200,0.75)' : 'rgba(255,255,255,0.15)';
+      ctx.fillStyle = clip.volume > 0 ? lime : 'rgba(255,255,255,0.2)';
       const xa = Math.max(0, Math.floor(x0));
       const xb = Math.min(W, Math.ceil(x0 + w));
       for (let x = xa; x < xb; x += 2) {
@@ -108,7 +116,7 @@ function drawTrack(
     // Subtle top sheen
     const g = ctx.createLinearGradient(0, top, 0, top + thumbH);
     g.addColorStop(0, 'rgba(0,0,0,0.0)');
-    g.addColorStop(1, 'rgba(0,0,0,0.35)');
+    g.addColorStop(1, 'rgba(0,0,0,0.18)');
     ctx.fillStyle = g;
     ctx.fillRect(x0, top, w, thumbH);
     ctx.restore();
@@ -126,8 +134,8 @@ function Playhead() {
   const pps = useStore((s) => s.pxPerSec);
   return (
     <div className="pointer-events-none absolute bottom-0 top-0 z-20" style={{ left: PAD + time * pps }}>
-      <div className="absolute -left-[6px] top-0 h-3 w-3 rotate-45 rounded-[2px] bg-accent shadow-[0_0_10px_rgba(60,240,200,0.6)]" />
-      <div className="absolute -left-px top-1 bottom-0 w-[2px] bg-accent shadow-[0_0_8px_rgba(60,240,200,0.5)]" />
+      <div className="absolute -left-[8px] top-0 h-[16px] w-[16px] rounded-[4px] border-2 border-ink bg-coral" />
+      <div className="absolute -left-[1.5px] top-3 bottom-0 w-[3px] bg-coral shadow-[0_0_0_1px_var(--ink)]" />
     </div>
   );
 }
@@ -159,6 +167,7 @@ export function Timeline() {
   const selectedClipId = useStore((s) => s.selectedClipId);
   const selectedOverlayId = useStore((s) => s.selectedOverlayId);
   const playing = useStore((s) => s.playing);
+  const theme = useTheme();
   const { commit, setTime, select, selectOverlay, setPxPerSec, splitAt, deleteClip, setPanel } = useStore.getState();
 
   const layout = useMemo(() => layoutClips(doc.clips), [doc.clips]);
@@ -198,7 +207,7 @@ export function Timeline() {
       c.height = Math.round(H * dpr);
     }
     drawTrack(c.getContext('2d')!, viewW, scroll, pps, doc.clips, sources, layout.total);
-  }, [viewW, scroll, pps, doc.clips, sources, layout.total]);
+  }, [viewW, scroll, pps, doc.clips, sources, layout.total, theme]);
 
   // Follow the playhead while playing.
   useEffect(() => {
@@ -361,23 +370,23 @@ export function Timeline() {
   const height = ovTop + ovLanes.count * OV_LANE_H + 10;
 
   return (
-    <div className="shrink-0 border-t border-line bg-ink-0">
-      <div className="flex h-10 items-center gap-1 border-b border-line px-2">
-        <button className="btn-ghost" onClick={() => splitAt(useStore.getState().time)} title="Split at playhead (S)">
+    <div className="shrink-0 border-t-2 border-ink bg-paper">
+      <div className="flex h-12 items-center gap-1.5 border-b-2 border-ink bg-paper-2 px-2.5">
+        <button className="btn h-8 px-3" onClick={() => splitAt(useStore.getState().time)} title="Split at playhead (S)">
           <Scissors className="h-4 w-4" /> Split <Kbd>S</Kbd>
         </button>
-        <button className="btn-ghost" disabled={!selectedClipId} onClick={() => selectedClipId && deleteClip(selectedClipId)} title="Delete clip (Del)">
+        <button className="btn h-8 px-3" disabled={!selectedClipId} onClick={() => selectedClipId && deleteClip(selectedClipId)} title="Delete clip (Del)">
           <Trash2 className="h-4 w-4" /> Delete
         </button>
-        <button className="btn-ghost" disabled={!selectedClipId} onClick={() => setPanel('speed')} title="Speed & ramps">
+        <button className="btn h-8 px-3" disabled={!selectedClipId} onClick={() => setPanel('speed')} title="Speed & ramps">
           <Gauge className="h-4 w-4" /> Speed
         </button>
-        <div className="mx-1 h-5 w-px bg-line" />
-        <button className={cx('btn-ghost', snap && 'text-accent')} onClick={() => setSnap(!snap)} title="Snapping">
+        <div className="mx-1 h-6 w-[2px] bg-line-2" />
+        <button className={cx('btn h-8 w-8 px-0', snap && 'bg-lime text-[#17121f]')} onClick={() => setSnap(!snap)} title="Snapping">
           <Magnet className="h-4 w-4" />
         </button>
         <div className="ml-auto flex items-center gap-1">
-          <span className="mr-2 hidden whitespace-nowrap text-[11px] text-mute xl:inline">
+          <span className="mr-2 hidden items-center gap-1 whitespace-nowrap text-[12px] text-mute xl:inline-flex">
             <Kbd>Space</Kbd> play · <Kbd>←</Kbd><Kbd>→</Kbd> frame · <Kbd>Ctrl</Kbd>+wheel zoom
           </span>
           <button className="btn-ghost h-8 w-8 px-0" onClick={() => zoomBy(1 / 1.4)} title="Zoom out (-)">
@@ -425,22 +434,22 @@ export function Timeline() {
                 key={c.id}
                 data-clip={c.id}
                 className={cx(
-                  'group absolute cursor-pointer rounded-[7px] transition-[box-shadow,opacity]',
-                  sel ? 'ring-2 ring-accent' : 'ring-1 ring-white/10 hover:ring-white/25',
+                  'group absolute cursor-pointer rounded-[9px] border-2 transition-[box-shadow,opacity,border-color]',
+                  sel ? 'border-ink shadow-[0_0_0_3px_var(--lime)]' : 'border-ink/70 hover:border-ink',
                   dragging && 'opacity-50',
                 )}
                 style={{ left: x + 1, width: Math.max(2, w - 2), top: RULER_H + 2, height: VIDEO_H - 6 }}
               >
                 {(c.speed !== 1 || c.ramp !== 'none') && w > 40 && (
-                  <span className="absolute left-1.5 top-1 flex items-center gap-0.5 rounded bg-black/70 px-1 py-px font-mono text-[9px] text-accent">
+                  <span className="absolute left-1.5 top-1 flex items-center gap-0.5 rounded-[4px] border-2 border-[#17121f] bg-sky px-1 font-mono text-[9px] font-bold text-[#17121f]">
                     <Gauge className="h-2.5 w-2.5" />
                     {c.ramp !== 'none' ? 'ramp' : `${c.speed}×`}
                   </span>
                 )}
                 {w > 28 && (
                   <>
-                    <div data-handle="l" className={cx('absolute -left-px top-0 bottom-0 w-2 cursor-ew-resize rounded-l-[7px] transition', sel ? 'bg-accent' : 'bg-white/0 group-hover:bg-white/40')} />
-                    <div data-handle="r" className={cx('absolute -right-px top-0 bottom-0 w-2 cursor-ew-resize rounded-r-[7px] transition', sel ? 'bg-accent' : 'bg-white/0 group-hover:bg-white/40')} />
+                    <div data-handle="l" className={cx('absolute -left-px top-0 bottom-0 w-2 cursor-ew-resize rounded-l-[6px] border-r-2 transition', sel ? 'border-[#17121f] bg-lime' : 'border-transparent group-hover:border-[#17121f] group-hover:bg-lime/70')} />
+                    <div data-handle="r" className={cx('absolute -right-px top-0 bottom-0 w-2 cursor-ew-resize rounded-r-[6px] border-l-2 transition', sel ? 'border-[#17121f] bg-lime' : 'border-transparent group-hover:border-[#17121f] group-hover:bg-lime/70')} />
                   </>
                 )}
               </div>
@@ -448,7 +457,7 @@ export function Timeline() {
           })}
           {dragView && (
             <div
-              className="pointer-events-none absolute z-10 w-[3px] rounded bg-accent-2 shadow-[0_0_12px_rgba(124,92,255,0.8)]"
+              className="pointer-events-none absolute z-10 w-[4px] rounded bg-violet shadow-[0_0_0_2px_var(--ink)]"
               style={{ left: PAD + (layout.starts[dragView.insert] ?? layout.total) * pps - 1.5, top: RULER_H, height: VIDEO_H - 2 }}
             />
           )}
@@ -456,7 +465,7 @@ export function Timeline() {
           {/* Captions lane */}
           <div className="absolute left-0 right-0" style={{ top: RULER_H + VIDEO_H, height: CAP_H }}>
             {pages.length === 0 && (
-              <div className="absolute flex h-full items-center gap-1.5 text-[11px] text-mute" style={{ left: PAD + 4 }}>
+              <div className="absolute flex h-full items-center gap-1.5 text-[12px] font-medium text-mute" style={{ left: PAD + 4 }}>
                 <Captions className="h-3.5 w-3.5" /> No captions yet — generate them in the Captions panel
               </div>
             )}
@@ -467,7 +476,7 @@ export function Timeline() {
               return (
                 <div
                   key={p.words[0].id}
-                  className="absolute top-[3px] flex h-[20px] items-center overflow-hidden rounded-[5px] border border-amber-300/20 bg-amber-300/10 px-1.5 text-[10px] font-medium text-amber-100/80"
+                  className="absolute top-[3px] flex h-[20px] items-center overflow-hidden rounded-[6px] border-2 border-ink bg-sun px-1.5 text-[10.5px] font-semibold text-[#17121f]"
                   style={{ left: x, width: Math.max(4, w - 2) }}
                   title={p.words.map((x) => x.text).join(' ')}
                 >
@@ -487,16 +496,16 @@ export function Timeline() {
                 key={o.id}
                 data-ov={o.id}
                 className={cx(
-                  'group absolute flex cursor-grab items-center gap-1 overflow-hidden rounded-[5px] px-1.5 text-[10px] font-medium',
-                  o.kind === 'text' ? 'bg-accent-2/20 text-violet-100' : 'bg-pink-400/15 text-pink-100',
-                  sel ? 'ring-2 ring-accent' : 'ring-1 ring-white/10',
+                  'group absolute flex cursor-grab items-center gap-1 overflow-hidden rounded-[6px] border-2 border-ink px-1.5 text-[10.5px] font-semibold',
+                  o.kind === 'text' ? 'bg-violet text-white' : 'bg-heart text-white',
+                  sel && 'shadow-[0_0_0_3px_var(--lime)]',
                 )}
                 style={{ left: x, width: Math.max(8, w - 1), top: ovTop + (ovLanes.lane.get(o.id) ?? 0) * OV_LANE_H, height: OV_LANE_H - 3 }}
               >
                 {o.kind === 'emoji' ? <span className="text-[12px]">{o.content}</span> : o.kind === 'image' ? <Smile className="h-3 w-3" /> : null}
                 <span className="truncate">{o.kind === 'text' ? o.content : o.kind === 'image' ? 'Image' : ''}</span>
-                <div data-handle="l" className="absolute left-0 top-0 bottom-0 w-1.5 cursor-ew-resize hover:bg-white/30" />
-                <div data-handle="r" className="absolute right-0 top-0 bottom-0 w-1.5 cursor-ew-resize hover:bg-white/30" />
+                <div data-handle="l" className="absolute left-0 top-0 bottom-0 w-1.5 cursor-ew-resize hover:bg-black/30" />
+                <div data-handle="r" className="absolute right-0 top-0 bottom-0 w-1.5 cursor-ew-resize hover:bg-black/30" />
               </div>
             );
           })}

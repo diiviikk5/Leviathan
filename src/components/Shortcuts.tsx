@@ -47,15 +47,15 @@ export function Shortcuts() {
   }, []);
   return (
     <>
-      <button className="btn-ghost h-8 w-8 px-0" title="Keyboard shortcuts (?)" onClick={() => setOpen(true)}>
+      <button className="btn-ghost h-9 w-9 px-0" title="Keyboard shortcuts (?)" onClick={() => setOpen(true)}>
         <Keyboard className="h-4 w-4" />
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm animate-in" onPointerDown={(e) => e.target === e.currentTarget && setOpen(false)}>
-          <div className="w-[560px] rounded-2xl border border-line-2 bg-ink-1 p-5 shadow-2xl animate-up">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-[#17121f]/50 backdrop-blur-[3px] animate-in" onPointerDown={(e) => e.target === e.currentTarget && setOpen(false)}>
+          <div className="w-[560px] rounded-[var(--r-lg)] border-2 border-ink bg-card p-6 shadow-[0_8px_0_0_var(--ink)] animate-up">
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2 text-[15px] font-semibold">
-                <Keyboard className="h-4 w-4 text-accent" /> Keyboard shortcuts
+                <Keyboard className="h-4 w-4" /> Keyboard shortcuts
               </div>
               <button className="btn-ghost h-7 w-7 px-0" onClick={() => setOpen(false)}>
                 <X className="h-4 w-4" />
