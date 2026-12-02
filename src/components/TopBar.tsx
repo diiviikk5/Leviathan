@@ -34,7 +34,7 @@ export function TopBar() {
         className="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-white/5"
         title="Close project"
         onClick={() => {
-          if (confirm('Close this project? Unsaved edits will be lost.')) reset();
+          if (confirm('Close this project? It stays autosaved on this device — you can resume it from the start screen.')) reset();
         }}
       >
         <Logo className="h-7 w-7" />
@@ -42,7 +42,7 @@ export function TopBar() {
       <div className="min-w-0">
         <div className="max-w-[220px] truncate text-[13px] font-medium">{name}</div>
         <div className="flex items-center gap-1 text-[11px] text-mute">
-          <Lock className="h-2.5 w-2.5 text-accent" /> Local only
+          <Lock className="h-2.5 w-2.5 text-accent" /> Local only · autosaved
         </div>
       </div>
       <button className="btn-ghost ml-1" title="Add another clip" onClick={() => input.current?.click()}>
@@ -88,7 +88,7 @@ export function TopBar() {
         <button className="btn-accent" onClick={() => setExportOpen(true)} title="Export (Ctrl+E)">
           <Download className="h-4 w-4" /> Export
         </button>
-        <button className="btn-ghost" title="Close project" onClick={() => confirm('Close this project? Unsaved edits will be lost.') && reset()}>
+        <button className="btn-ghost" title="Close project" onClick={() => confirm('Close this project? It stays autosaved on this device — you can resume it from the start screen.') && reset()}>
           <X className="h-4 w-4" />
         </button>
       </div>

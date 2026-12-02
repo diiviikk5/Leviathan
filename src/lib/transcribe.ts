@@ -30,6 +30,27 @@ function getWorker() {
 const toWords = (sourceId: string, raw: RawWord[]): Word[] =>
   raw.map((w) => ({ id: uid('w'), sourceId, text: w.text, start: w.start, end: w.end }));
 
+/** Audio decodes in the background after import; wait for it if the user is quick. */
+function waitForAudio(sourceId: string, timeoutMs = 120000): Promise<AudioBuffer | null> {
+  const get = () => useStore.getState().sources[sourceId]?.audio ?? null;
+  const now = get();
+  if (now) return Promise.resolve(now);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      unsub();
+      resolve(get());
+    }, timeoutMs);
+    const unsub = useStore.subscribe((st) => {
+      const a = get();
+      if (a || st.sources[sourceId]?.hasAudio === false) {
+        clearTimeout(timer);
+        unsub();
+        resolve(a);
+      }
+    });
+  });
+}
+
 export async function transcribe(source: Source, opts: { model: ModelSize; language: string; translate: boolean }) {
   const { setJob, notify } = useStore.getState();
   const before = useStore.getState().doc;
@@ -40,22 +61,26 @@ export async function transcribe(source: Source, opts: { model: ModelSize; langu
     useStore.setState(final ? { doc, past: [...st.past, before], future: [] } : { doc });
   };
   if (busy) return;
-  if (!source.audio) {
+  if (!source.hasAudio) {
     notify('This clip has no audio to caption.', 'error');
     return;
   }
   busy = true;
   setJob('transcribeJob', { status: 'running', progress: -1, message: 'Preparing audio…' });
   try {
-    const mono = await toMono16k(source.audio);
+    const audio = await waitForAudio(source.id);
+    if (!audio) throw new Error('Couldn’t decode this clip’s audio.');
+    const mono = await toMono16k(audio);
     const chunks = packChunks(detectSpeech(mono, 16000));
     if (!chunks.length) throw new Error('No speech detected in this clip.');
     const w = getWorker();
     const partial: RawWord[] = [];
+    let detected = '';
     const result = await new Promise<{ words: RawWord[]; device: string }>((resolve, reject) => {
       w.onmessage = (ev: MessageEvent<WorkerMsg>) => {
         const m = ev.data;
         if (m.type === 'status') setJob('transcribeJob', { message: m.message });
+        else if (m.type === 'language') detected = m.language;
         else if (m.type === 'download')
           setJob('transcribeJob', { progress: m.progress, message: `Downloading model · ${fmtBytes(m.loaded)}${m.total ? ` / ${fmtBytes(m.total)}` : ''}` });
         else if (m.type === 'progress') {
@@ -78,7 +103,7 @@ export async function transcribe(source: Source, opts: { model: ModelSize; langu
       w.postMessage(req);
     });
     applyWords(toWords(source.id, result.words), true);
-    setJob('transcribeJob', { status: 'done', progress: 1, message: `${result.words.length} words · on ${result.device === 'webgpu' ? 'GPU' : 'CPU'}` });
+    setJob('transcribeJob', { status: 'done', progress: 1, message: `${result.words.length} words${detected ? ` · ${detected.toUpperCase()}` : ''} · on ${result.device === 'webgpu' ? 'GPU' : 'CPU'}` });
     notify(`Captions ready — ${result.words.length} words`, 'success');
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

@@ -5,6 +5,7 @@ import { Landing } from './components/Landing';
 import { Editor } from './components/Editor';
 import { Toaster } from './components/Toaster';
 import { loadCaptionFonts } from './lib/captions';
+import { startAutosave } from './lib/persist';
 
 export default function App() {
   const hasMedia = useStore((s) => s.doc.clips.length > 0);
@@ -12,6 +13,7 @@ export default function App() {
 
   useEffect(() => {
     void loadCaptionFonts().then(() => useStore.getState().bump());
+    startAutosave();
     let depth = 0;
     const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files');
     const enter = (e: DragEvent) => {

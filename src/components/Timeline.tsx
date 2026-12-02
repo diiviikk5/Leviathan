@@ -38,14 +38,16 @@ function drawTrack(
   ctx.textBaseline = 'middle';
   const tStart = Math.max(0, (scroll - PAD) / pps);
   const tEnd = (scroll + W) / pps;
-  for (let t = Math.floor(tStart / minor) * minor; t <= tEnd; t += minor) {
+  const perMajor = 5;
+  for (let k = Math.floor(tStart / minor); k * minor <= tEnd; k++) {
+    const t = k * minor;
     const x = PAD + t * pps - scroll;
-    const major = Math.abs(t / step - Math.round(t / step)) < 1e-6;
+    const major = k % perMajor === 0;
     ctx.fillStyle = major ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.1)';
     ctx.fillRect(Math.round(x), major ? 13 : 18, 1, major ? 11 : 6);
     if (major) {
       ctx.fillStyle = 'rgba(255,255,255,0.45)';
-      ctx.fillText(step < 1 ? fmtTime(t, true).replace(/0$/, '') : fmtTime(t), x + 4, 8);
+      ctx.fillText(step < 1 ? `${fmtTime(t)}.${String(Math.round((t % 1) * 100) % 100).padStart(2, '0')}` : fmtTime(t), x + 4, 8);
     }
   }
   // End marker

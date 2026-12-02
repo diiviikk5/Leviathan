@@ -3,7 +3,7 @@
 // Model weights are fetched once from the Hugging Face CDN and cached by the browser;
 // the audio itself never leaves this worker.
 
-import { env, pipeline } from '@huggingface/transformers';
+import { env, pipeline, Tensor } from '@huggingface/transformers';
 
 env.allowLocalModels = false;
 env.useBrowserCache = true;
@@ -21,6 +21,7 @@ export interface TranscribeRequest {
 
 export type WorkerMsg =
   | { type: 'status'; message: string }
+  | { type: 'language'; language: string }
   | { type: 'download'; progress: number; loaded: number; total: number }
   | { type: 'progress'; done: number; total: number; partial: RawWord[] }
   | { type: 'result'; words: RawWord[]; device: string }
@@ -32,7 +33,38 @@ export interface RawWord {
   end: number;
 }
 
-type Transcriber = (audio: Float32Array, opts: Record<string, unknown>) => Promise<{ text: string; chunks?: { text: string; timestamp: [number, number | null] }[] }>;
+type Transcriber = ((audio: Float32Array, opts: Record<string, unknown>) => Promise<{ text: string; chunks?: { text: string; timestamp: [number, number | null] }[] }>) & {
+  processor: (audio: Float32Array) => Promise<{ input_features: unknown }>;
+  model: ((inputs: Record<string, unknown>) => Promise<{ logits: { data: Float32Array; dims: number[] } }>) & {
+    generation_config: { decoder_start_token_id: number; lang_to_id?: Record<string, number> };
+  };
+};
+
+/** Whisper language ID: one decoder step from <|startoftranscript|>, argmax over language tokens.
+ *  (transformers.js silently defaults to English otherwise.) */
+async function detectLanguage(run: Transcriber, audio: Float32Array): Promise<string | null> {
+  try {
+    const langs = run.model.generation_config.lang_to_id;
+    if (!langs) return null;
+    const { input_features } = await run.processor(audio.subarray(0, 16000 * 30));
+    const sot = run.model.generation_config.decoder_start_token_id;
+    const out = await run.model({ input_features, decoder_input_ids: new Tensor('int64', BigInt64Array.from([BigInt(sot)]), [1, 1]) });
+    const vocab = out.logits.dims[out.logits.dims.length - 1];
+    const row = out.logits.data.subarray(out.logits.data.length - vocab);
+    let best: string | null = null;
+    let bestScore = -Infinity;
+    for (const [tok, id] of Object.entries(langs)) {
+      if (row[id] > bestScore) {
+        bestScore = row[id];
+        best = tok;
+      }
+    }
+    return best;
+  } catch (e) {
+    console.warn('[whisper] language detection failed', e);
+    return null;
+  }
+}
 
 const cache = new Map<string, Promise<{ run: Transcriber; device: string }>>();
 const post = (m: WorkerMsg) => (self as unknown as Worker).postMessage(m);
@@ -97,16 +129,24 @@ self.onmessage = async (ev: MessageEvent<TranscribeRequest>) => {
   if (req.type !== 'transcribe') return;
   try {
     const { run, device } = await load(req.model);
-    post({ type: 'status', message: 'Listening…' });
     const words: RawWord[] = [];
     const SR = 16000;
+    let language = req.language;
+    if (!language && req.chunks.length) {
+      post({ type: 'status', message: 'Detecting language…' });
+      // Use the longest speech window for the most reliable guess.
+      const [s, e] = req.chunks.reduce((a, b) => (b[1] - b[0] > a[1] - a[0] ? b : a));
+      language = await detectLanguage(run, req.audio.subarray(Math.floor(s * SR), Math.ceil(e * SR)));
+      if (language) post({ type: 'language', language: language.replace(/[<|>]/g, '') });
+    }
+    post({ type: 'status', message: 'Listening…' });
     for (let i = 0; i < req.chunks.length; i++) {
       const [s, e] = req.chunks[i];
       const slice = req.audio.subarray(Math.floor(s * SR), Math.ceil(e * SR));
       if (slice.length < SR * 0.3) continue;
       const out = await run(slice, {
         return_timestamps: 'word',
-        language: req.language ?? undefined,
+        language: language ?? undefined,
         task: req.task,
       });
       const chunkWords: RawWord[] = [];

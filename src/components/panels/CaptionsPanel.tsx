@@ -159,7 +159,9 @@ function PresetSample({ preset, style }: { preset: CaptionPreset; style: Caption
   );
 }
 
-function PageRow({ page, words, active }: { page: Page; words: Map<string, Word>; active: boolean }) {
+function PageRow({ page, words }: { page: Page; words: Map<string, Word> }) {
+  // Each row subscribes to a boolean, so playback only re-renders the rows that change.
+  const active = useStore((s) => s.time >= page.start && s.time < page.end);
   const [editing, setEditing] = useState(false);
   const text = page.words.map((w) => w.text).join(' ');
   const [draft, setDraft] = useState(text);
@@ -243,7 +245,6 @@ function PageRow({ page, words, active }: { page: Page; words: Map<string, Word>
 
 function Transcript() {
   const doc = useStore((s) => s.doc);
-  const time = useStore((s) => s.time);
   const pages = useMemo(() => buildPages(timelineWords(doc), doc.captions.maxWords), [doc]);
   const words = useMemo(() => new Map(doc.words.map((w) => [w.id, w])), [doc.words]);
   const exportSrt = () => {
@@ -270,7 +271,7 @@ function Transcript() {
     >
       <div className="-mx-2 space-y-0.5">
         {pages.map((p) => (
-          <PageRow key={p.words[0].id + p.words.length} page={p} words={words} active={time >= p.start && time < p.end} />
+          <PageRow key={p.words[0].id + p.words.length} page={p} words={words} />
         ))}
       </div>
     </Section>

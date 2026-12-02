@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Captions, Cpu, Crop, Gauge, GitBranch, Lock, ShieldCheck, Sparkles, Upload, Zap } from 'lucide-react';
-import { importFiles } from '../lib/importer';
+import { Captions, Cpu, Crop, Gauge, GitBranch, History, Lock, ShieldCheck, Sparkles, Upload, X, Zap } from 'lucide-react';
+import { importFiles, restoreProject } from '../lib/importer';
+import { clearSaved, loadSaved } from '../lib/persist';
 import { ACCEPT } from '../lib/media';
 import { buildPages, CAPTION_PRESETS, DEFAULT_CAPTIONS, drawCaptions, type TWord } from '../lib/captions';
 import type { CaptionPreset } from '../lib/types';
@@ -64,6 +65,56 @@ function CaptionDemo() {
   );
 }
 
+function ago(ts: number) {
+  const s = (Date.now() - ts) / 1000;
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return `${Math.floor(s / 86400)} d ago`;
+}
+
+function ResumeCard() {
+  const [saved, setSaved] = useState<Awaited<ReturnType<typeof loadSaved>>>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    void loadSaved().then(setSaved);
+  }, []);
+  if (!saved) return null;
+  return (
+    <div className="mt-8 flex items-center gap-4 rounded-2xl border border-line-2 bg-ink-2/70 p-4 animate-up">
+      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent-2/15 text-accent-2">
+        <History className="h-5 w-5" />
+      </div>
+      <div className="min-w-0">
+        <div className="truncate text-[14px] font-semibold">Continue “{saved.name}”</div>
+        <div className="text-[12px] text-mute">
+          {saved.doc.clips.length} clip{saved.doc.clips.length > 1 ? 's' : ''} · {saved.doc.words.length ? 'captioned · ' : ''}saved {ago(saved.savedAt)}
+        </div>
+      </div>
+      <button
+        className="btn ml-auto"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          await restoreProject(saved);
+        }}
+      >
+        Resume
+      </button>
+      <button
+        className="btn-ghost h-8 w-8 px-0"
+        title="Discard saved project"
+        onClick={async () => {
+          await clearSaved();
+          setSaved(null);
+        }}
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
 const FEATURES = [
   { icon: Captions, title: 'Auto-captions', body: 'Whisper runs on your GPU. Word-level timing, 7 animated styles, 20+ languages.' },
   { icon: Crop, title: 'Smart reframe', body: 'Face & motion tracking turns 16:9 into 9:16 with a calm virtual camera.' },
@@ -119,6 +170,7 @@ export function Landing() {
             this device.
           </p>
 
+          <ResumeCard />
           <div
             onClick={() => input.current?.click()}
             onDragEnter={() => setHover(true)}

@@ -44,7 +44,7 @@ interface State {
   smartJob: Job;
   toast: { id: number; text: string; tone: 'info' | 'error' | 'success' } | null;
 
-  addSource: (s: Source) => void;
+  addSource: (s: Source, withClip?: boolean) => void;
   patchSource: (id: string, patch: Partial<Source>) => void;
   /** Mutate a draft copy of the doc and push the previous doc onto history.
    *  Commits sharing a `key` within 800ms collapse into one undo step (slider drags). */
@@ -95,9 +95,9 @@ export const useStore = create<State>((set, get) => ({
   smartJob: idle,
   toast: null,
 
-  addSource: (s) => {
+  addSource: (s, withClip = true) => {
     set((st) => ({ sources: { ...st.sources, [s.id]: s } }));
-    get().commit((d) => {
+    if (withClip) get().commit((d) => {
       d.clips.push(newClip(s));
     });
   },

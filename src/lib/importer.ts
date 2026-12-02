@@ -2,6 +2,7 @@ import { buildThumbs, computePeaks, decodeAudio, probe } from './media';
 import { analyzeSource } from './smartcrop';
 import { useStore } from './store';
 import type { Source } from './types';
+import { clearSaved, rehydrateImages, type loadSaved } from './persist';
 
 const queue: Source[] = [];
 let analyzing = false;
@@ -32,8 +33,10 @@ async function enrich(src: Source) {
     try {
       const audio = await decodeAudio(src.file, src.duration);
       if (audio) patchSource(src.id, { audio, peaks: computePeaks(audio, src.peaksPerSecond) });
+      else patchSource(src.id, { hasAudio: false });
     } catch (e) {
       console.warn('audio decode failed', e);
+      patchSource(src.id, { hasAudio: false });
     }
   })();
   const thumbJob = buildThumbs(src.file, src.duration, (thumbs, thumbInterval) => patchSource(src.id, { thumbs, thumbInterval })).catch((e) =>
@@ -66,4 +69,22 @@ async function runAnalysis() {
     }
   }
   analyzing = false;
+}
+
+/** Re-open an autosaved project: re-probe each file under its original id, then restore the doc. */
+export async function restoreProject(saved: NonNullable<Awaited<ReturnType<typeof loadSaved>>>) {
+  const { notify } = useStore.getState();
+  try {
+    const probed: Source[] = [];
+    for (const { id, file } of saved.sources) probed.push({ ...(await probe(file)), id });
+    for (const s of probed) useStore.getState().addSource(s, false);
+    useStore.setState({ doc: rehydrateImages(saved), past: [], future: [], time: 0 });
+    for (const s of probed) void enrich(s);
+    notify(`Restored “${saved.name}”`, 'success');
+  } catch (e) {
+    console.error(e);
+    notify('Couldn’t restore the last project — starting fresh.', 'error');
+    useStore.getState().reset();
+    await clearSaved();
+  }
 }
