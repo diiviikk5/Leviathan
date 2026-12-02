@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Captions, Gauge, Magnet, Maximize2, Scissors, Smile, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
+import { Captions, Gauge, Magnet, Maximize2, Music2, Scissors, Smile, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { clipDuration, layoutClips, outToSrc } from '../lib/timing';
 import { buildPages, timelineWords } from '../lib/captions';
@@ -367,7 +367,8 @@ export function Timeline() {
   };
 
   const ovTop = RULER_H + VIDEO_H + CAP_H + 6;
-  const height = ovTop + ovLanes.count * OV_LANE_H + 10;
+  const musicTop = ovTop + ovLanes.count * OV_LANE_H + 2;
+  const height = musicTop + (doc.music ? OV_LANE_H + 2 : 0) + 8;
 
   return (
     <div className="shrink-0 border-t-2 border-ink bg-paper">
@@ -510,6 +511,19 @@ export function Timeline() {
             );
           })}
 
+          {doc.music && (
+            <div
+              className="absolute flex cursor-pointer items-center gap-1.5 overflow-hidden rounded-[6px] border-2 border-ink bg-violet px-2 text-[10.5px] font-semibold text-white"
+              style={{ left: PAD, width: Math.max(8, layout.total * pps - 1), top: musicTop, height: OV_LANE_H - 3 }}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                setPanel('music');
+              }}
+            >
+              <Music2 className="h-3 w-3 shrink-0" />
+              <span className="truncate">{doc.music.name}</span>
+            </div>
+          )}
           <Playhead />
         </div>
       </div>

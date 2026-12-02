@@ -3,8 +3,9 @@ import type { Clip, Doc, ExportSettings, Overlay, Source, Word } from './types';
 import { DEFAULT_CAPTIONS } from './captions';
 import { layoutClips, locate, outToSrc } from './timing';
 import { uid } from './util';
+import type { MusicAsset } from './music';
 
-export type Panel = 'captions' | 'format' | 'speed' | 'stickers' | 'text' | 'audio';
+export type Panel = 'captions' | 'format' | 'look' | 'speed' | 'music' | 'stickers' | 'text' | 'audio';
 
 export interface Job {
   status: 'idle' | 'running' | 'done' | 'error';
@@ -41,6 +42,7 @@ export function normalizeDoc(d: Partial<Doc>): Doc {
 
 interface State {
   sources: Record<string, Source>;
+  musicAssets: Record<string, MusicAsset>;
   doc: Doc;
   past: Doc[];
   future: Doc[];
@@ -94,6 +96,7 @@ const HISTORY = 120;
 
 export const useStore = create<State>((set, get) => ({
   sources: {},
+  musicAssets: {},
   doc: emptyDoc(),
   past: [],
   future: [],
@@ -152,7 +155,8 @@ export const useStore = create<State>((set, get) => ({
       URL.revokeObjectURL(s.url);
       s.thumbs.forEach((b) => b.close());
     }
-    set({ sources: {}, doc: emptyDoc(), past: [], future: [], time: 0, playing: false, selectedClipId: null, selectedOverlayId: null, transcribeJob: idle, smartJob: idle });
+    for (const m of Object.values(get().musicAssets)) URL.revokeObjectURL(m.url);
+    set({ sources: {}, musicAssets: {}, doc: emptyDoc(), past: [], future: [], time: 0, playing: false, selectedClipId: null, selectedOverlayId: null, transcribeJob: idle, smartJob: idle });
   },
 
   setTime: (t) => set({ time: Math.max(0, t) }),

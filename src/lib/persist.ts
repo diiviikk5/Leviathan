@@ -15,6 +15,7 @@ interface Saved {
   doc: Doc;
   sources: { id: string; file: File }[];
   images: Record<string, Blob>;
+  music?: { id: string; file: File };
 }
 
 function open(): Promise<IDBDatabase> {
@@ -59,7 +60,7 @@ export async function clearSaved() {
 const blobCache = new Map<string, Blob>();
 
 async function snapshot(): Promise<Saved | null> {
-  const { doc, sources } = useStore.getState();
+  const { doc, sources, musicAssets } = useStore.getState();
   if (!doc.clips.length) return null;
   const used = new Set(doc.clips.map((c) => c.sourceId));
   const images: Record<string, Blob> = {};
@@ -79,6 +80,7 @@ async function snapshot(): Promise<Saved | null> {
       .filter((s) => used.has(s.id))
       .map((s) => ({ id: s.id, file: s.file })),
     images,
+    music: doc.music && musicAssets[doc.music.id] ? { id: doc.music.id, file: musicAssets[doc.music.id].file } : undefined,
   };
 }
 

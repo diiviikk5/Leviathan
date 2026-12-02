@@ -1,6 +1,4 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Moon, Sun } from 'lucide-react';
-import { setTheme, useTheme } from '../../lib/theme';
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(' ');
@@ -174,25 +172,6 @@ export function Wordmark() {
       <Logo className="h-8 w-8" />
       <span className="text-[19px] font-[760] tracking-[-0.04em]">leviathan</span>
     </span>
-  );
-}
-
-export function ThemeToggle() {
-  const theme = useTheme();
-  return (
-    <div className="inline-flex gap-0.5 rounded-[11px] border-2 border-ink bg-card p-[3px]">
-      {(['paper', 'dark'] as const).map((t) => (
-        <button
-          key={t}
-          aria-pressed={theme === t}
-          title={t === 'paper' ? 'Paper theme' : 'Dark theme'}
-          onClick={() => setTheme(t)}
-          className={cx('grid h-7 w-8 place-items-center rounded-[7px] transition-colors', theme === t ? 'bg-ink text-paper' : 'text-fg hover:bg-paper-2')}
-        >
-          {t === 'paper' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-        </button>
-      ))}
-    </div>
   );
 }
 

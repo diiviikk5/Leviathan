@@ -5,7 +5,8 @@ import { clearSaved, loadSaved } from '../lib/persist';
 import { ACCEPT } from '../lib/media';
 import { buildPages, CAPTION_PRESETS, DEFAULT_CAPTIONS, drawCaptions, type TWord } from '../lib/captions';
 import type { CaptionPreset } from '../lib/types';
-import { cx, IconTile, ThemeToggle, Wordmark } from './ui';
+import { cx, IconTile, Wordmark } from './ui';
+import { Bulb } from './Bulb';
 
 const REPO = 'https://github.com/diiviikk5/Leviathan';
 const DEMO_TEXT = 'Edit your clip right here in the browser and nothing ever gets uploaded anywhere';
@@ -157,6 +158,7 @@ export function Landing() {
 
   return (
     <div className="h-full overflow-y-auto">
+      <Bulb length={110} style={{ top: 0, left: 'min(72vw, calc(50% + 260px))' }} />
       <header className="sticky top-0 z-20 border-b-2 border-ink bg-[color-mix(in_oklab,var(--paper)_86%,transparent)] backdrop-blur-md">
         <div className="mx-auto flex h-[68px] max-w-[1180px] items-center gap-4 px-6">
           <Wordmark />
@@ -173,7 +175,6 @@ export function Landing() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-3">
-            <ThemeToggle />
             <a className="btn-ink" href={REPO} target="_blank" rel="noreferrer">
               <Star className="h-4 w-4" /> Star
             </a>

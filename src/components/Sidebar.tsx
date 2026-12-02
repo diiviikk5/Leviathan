@@ -1,4 +1,4 @@
-import { Captions, Crop, Gauge, Smile, Type, Wand2 } from 'lucide-react';
+import { Captions, Crop, Gauge, Music2, Palette, Smile, Type, Wand2 } from 'lucide-react';
 import { useStore, type Panel } from '../lib/store';
 import { cx } from './ui';
 import { CaptionsPanel } from './panels/CaptionsPanel';
@@ -7,11 +7,15 @@ import { SpeedPanel } from './panels/SpeedPanel';
 import { StickersPanel } from './panels/StickersPanel';
 import { TextPanel } from './panels/TextPanel';
 import { MagicPanel } from './panels/MagicPanel';
+import { LookPanel } from './panels/LookPanel';
+import { MusicPanel } from './panels/MusicPanel';
 
 const ITEMS: { id: Panel; label: string; icon: typeof Captions }[] = [
   { id: 'captions', label: 'Captions', icon: Captions },
   { id: 'format', label: 'Reframe', icon: Crop },
+  { id: 'look', label: 'Look', icon: Palette },
   { id: 'speed', label: 'Speed', icon: Gauge },
+  { id: 'music', label: 'Music', icon: Music2 },
   { id: 'audio', label: 'Magic cut', icon: Wand2 },
   { id: 'stickers', label: 'Stickers', icon: Smile },
   { id: 'text', label: 'Text', icon: Type },
@@ -20,6 +24,8 @@ const ITEMS: { id: Panel; label: string; icon: typeof Captions }[] = [
 const COLORS: Record<Panel, string> = {
   captions: 'var(--lime)',
   format: 'var(--sun)',
+  look: 'var(--mint)',
+  music: 'var(--violet)',
   speed: 'var(--sky)',
   audio: 'var(--coral)',
   stickers: 'var(--heart)',
@@ -32,7 +38,7 @@ export function Sidebar() {
   const transcribing = useStore((s) => s.transcribeJob.status === 'running');
   return (
     <aside className="flex shrink-0 border-r-2 border-ink bg-paper">
-      <nav className="flex w-[76px] flex-col items-center gap-1.5 border-r-2 border-ink bg-paper-2 py-3">
+      <nav className="flex w-[76px] flex-col items-center gap-1 overflow-y-auto border-r-2 border-ink bg-paper-2 py-2.5">
         {ITEMS.map((it) => {
           const on = panel === it.id;
           return (
@@ -60,7 +66,9 @@ export function Sidebar() {
         <div className="animate-in">
           {panel === 'captions' && <CaptionsPanel />}
           {panel === 'format' && <FormatPanel />}
+          {panel === 'look' && <LookPanel />}
           {panel === 'speed' && <SpeedPanel />}
+          {panel === 'music' && <MusicPanel />}
           {panel === 'audio' && <MagicPanel />}
           {panel === 'stickers' && <StickersPanel />}
           {panel === 'text' && <TextPanel />}

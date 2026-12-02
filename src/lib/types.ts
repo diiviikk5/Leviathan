@@ -40,6 +40,8 @@ export interface Source {
   thumbs: ImageBitmap[];
   thumbInterval: number;
   smart?: SmartTrack;
+  /** speech regions in source time (energy VAD), used for music ducking */
+  speech?: [number, number][];
 }
 
 export type RampPreset = 'none' | 'hero' | 'bullet' | 'rampUp' | 'rampDown' | 'flash' | 'pulse';

@@ -8,6 +8,7 @@ import { layoutClips, locate, outToSrc, speedAtSrc, srcToOut, type Layout } from
 import { buildPages, timelineWords, type Page } from './captions';
 import { drawFrame } from './compositor';
 import type { Clip, Doc, Source } from './types';
+import { musicGain, songTime, speechRegions } from './music';
 
 interface Deck {
   el: HTMLVideoElement;
@@ -33,6 +34,8 @@ export class Player {
   private dirty = true;
   private seeking = false;
   private pendingSeek: number | null = null;
+  private musicEl: HTMLAudioElement | null = null;
+  private musicGainNode: GainNode | null = null;
   images = new Map<string, CanvasImageSource>();
   W = 1080;
   H = 1920;
@@ -53,6 +56,7 @@ export class Player {
         d.el.load();
       }
     this.decks.clear();
+    this.musicEl?.pause();
     this.audioCtx?.close();
   }
 
@@ -256,6 +260,7 @@ export class Player {
         this.setVolume(this.active!, clip);
         if (this.layout.starts[this.activeIndex] + this.layout.durations[this.activeIndex] - t < 2) this.preloadNext(st);
       }
+      this.syncMusic(st, t, useStore.getState().playing);
       if (st.playing) useStore.setState({ time: t });
       this.lastStoreTime = useStore.getState().time;
       this.render(t, st);
@@ -271,8 +276,47 @@ export class Player {
         else this.seekActive(src);
       }
     }
+    this.syncMusic(st, t, false);
     this.lastStoreTime = t;
     if (this.dirty) this.render(t, st);
+  }
+
+  /** Keep the music element locked to the timeline clock, with ducking applied every frame. */
+  private syncMusic(st: ReturnType<typeof useStore.getState>, t: number, playing: boolean) {
+    const m = st.doc.music;
+    const asset = m ? st.musicAssets[m.id] : undefined;
+    if (!m || !asset) {
+      if (this.musicEl && !this.musicEl.paused) this.musicEl.pause();
+      return;
+    }
+    if (!this.musicEl) {
+      this.musicEl = new Audio();
+      this.musicEl.loop = true;
+      this.musicEl.preload = 'auto';
+    }
+    const el = this.musicEl;
+    if (el.src !== asset.url) el.src = asset.url;
+    if (this.audioCtx && !this.musicGainNode) {
+      const node = this.audioCtx.createMediaElementSource(el);
+      this.musicGainNode = this.audioCtx.createGain();
+      node.connect(this.musicGainNode).connect(this.audioCtx.destination);
+    }
+    if (!playing) {
+      if (!el.paused) el.pause();
+      return;
+    }
+    const want = songTime(m, asset.buffer, t);
+    if (el.paused) {
+      el.currentTime = want;
+      void el.play().catch(() => {});
+    } else if (Math.abs(el.currentTime - want) > 0.2 && Math.abs(el.currentTime - want) < asset.buffer.duration - 0.5) {
+      el.currentTime = want;
+    }
+    const g = musicGain(m, speechRegions(st.doc, st.sources), t, this.layout.total);
+    if (this.musicGainNode) {
+      this.musicGainNode.gain.setTargetAtTime(g, this.audioCtx!.currentTime, 0.03);
+      el.volume = 1;
+    } else el.volume = Math.min(1, g);
   }
 
   private render(t: number, st: ReturnType<typeof useStore.getState>) {
@@ -288,7 +332,7 @@ export class Player {
     drawFrame(
       this.ctx,
       { img: el!, src, clip, srcTime: el!.currentTime },
-      { doc: st.doc, W: this.W, H: this.H, t, pages: this.pages, images: this.images, selectedOverlayId: st.selectedOverlayId },
+      { doc: st.doc, W: this.W, H: this.H, t, pages: this.pages, images: this.images, selectedOverlayId: st.selectedOverlayId, total: this.layout.total },
     );
     this.dirty = false;
   }

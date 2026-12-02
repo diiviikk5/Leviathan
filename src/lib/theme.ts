@@ -1,13 +1,14 @@
 import { useSyncExternalStore } from 'react';
 
-export type Theme = 'paper' | 'dark';
+export type Theme = 'light' | 'dark';
 const KEY = 'leviathan-theme';
 const listeners = new Set<() => void>();
 
 function initial(): Theme {
   const saved = localStorage.getItem(KEY);
-  if (saved === 'paper' || saved === 'dark') return saved;
-  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'paper';
+  if (saved === 'dark') return 'dark';
+  if (saved === 'light' || saved === 'paper') return 'light';
+  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
 let current: Theme = initial();

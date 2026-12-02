@@ -1,4 +1,6 @@
 import { buildThumbs, computePeaks, decodeAudio, probe } from './media';
+import { detectSpeech, toMono16k } from './audio';
+import { addMusic } from './music';
 import { analyzeSource } from './smartcrop';
 import { useStore } from './store';
 import type { Source } from './types';
@@ -32,7 +34,11 @@ async function enrich(src: Source) {
     if (!src.hasAudio) return;
     try {
       const audio = await decodeAudio(src.file, src.duration);
-      if (audio) patchSource(src.id, { audio, peaks: computePeaks(audio, src.peaksPerSecond) });
+      if (audio) {
+        patchSource(src.id, { audio, peaks: computePeaks(audio, src.peaksPerSecond) });
+        // Speech regions power music auto-ducking before captions exist.
+        void toMono16k(audio).then((m) => patchSource(src.id, { speech: detectSpeech(m, 16000, { pad: 0.08, minGap: 0.3 }) }));
+      }
       else patchSource(src.id, { hasAudio: false });
     } catch (e) {
       console.warn('audio decode failed', e);
@@ -78,7 +84,9 @@ export async function restoreProject(saved: NonNullable<Awaited<ReturnType<typeo
     const probed: Source[] = [];
     for (const { id, file } of saved.sources) probed.push({ ...(await probe(file)), id });
     for (const s of probed) useStore.getState().addSource(s, false);
-    useStore.setState({ doc: rehydrateImages(saved), past: [], future: [], time: 0 });
+    const doc = rehydrateImages(saved);
+    useStore.setState({ doc, past: [], future: [], time: 0 });
+    if (saved.music && doc.music) await addMusic(saved.music.file, { id: saved.music.id });
     for (const s of probed) void enrich(s);
     notify(`Restored “${saved.name}”`, 'success');
   } catch (e) {

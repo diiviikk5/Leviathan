@@ -12,12 +12,15 @@ Your footage never leaves your device. The only network requests are for the app
 | **7 caption styles** | Punch, Neon, Boxed, Karaoke, Minimal, Word-by-word, Highlighter — animated per word, fully editable (font, size, position, colours, outline, words per line). Drag captions directly on the preview. Edit the transcript line by line; export `.srt`. |
 | **Smart reframe** | 16:9 → 9:16 / 1:1 / 4:5 with a virtual camera operator: MediaPipe face detection with a motion-saliency fallback, adaptive scene-cut detection, a dead-zone so the frame holds still, and zero-lag forward–backward smoothing. Also Fill, Blur-fit and Colour-fit. Drag the preview to nudge framing per clip. |
 | **Speed & ramps** | 0.25×–4× per clip plus ramp curves (Hero, Bullet, Ramp up/down, Flash in, Pulse). One time-mapping function drives preview, captions, timeline and export, so everything stays in sync. Constant-speed audio is time-stretched with WSOLA (pitch preserved). |
+| **Looks** | 8 colour grades (Vivid, Punchy, Golden, Cool, Film, Faded, Mono, Noir) with intensity — previewed on your own footage. |
+| **Background music** | Drop in any MP3/M4A/WAV. Auto-ducks under speech (word-accurate with captions, VAD otherwise), loops, fades out, mixed into the export. |
+| **Progress bar** | Optional retention bar, top or bottom, any colour. |
 | **Magic cut** | Remove silences (transcript-accurate when captions exist, audio-level otherwise) and filler words (“um”, “uh”…) in one click. |
 | **Stickers & text** | Emoji reaction packs, your own PNG/SVG stickers, text presets; move, scale, rotate on the canvas; pop / float / shake / spin animations. |
 | **Timeline** | Filmstrip + waveform, trim handles, split, drag-to-reorder, snapping, zoom around cursor, caption and overlay lanes. |
 | **Export** | MP4 (H.264 + AAC, with HEVC/VP9/AV1 and Opus fallbacks) via WebCodecs. 720p → 4K, 24/30/60 fps. Preview, download or share. |
 | **Never lose work** | Autosave to IndexedDB (including a local copy of your media), resume from the start screen. Full undo/redo. |
-| **Creator details** | Platform safe-zone overlay, keyboard-first editing (`?` for the sheet), gapless double-buffered preview playback. |
+| **Creator details** | Light / dark themes switched with a pull-chain bulb, platform safe-zone overlay, keyboard-first editing (`?` for the sheet), gapless double-buffered preview playback. |
 
 ## How it works
 

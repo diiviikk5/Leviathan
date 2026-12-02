@@ -5,15 +5,15 @@
    pixel labels, lime highlights. Two themes: paper (light) and dark.
    ────────────────────────────────────────────────────────────────────────── */
 :root {
-  --paper: #f3eee3;
-  --paper-2: #ebe4d4;
-  --paper-3: #e2d9c6;
-  --card: #fbf8f1;
-  --ink: #17121f;
-  --ink-2: #2b2436;
-  --muted: #6c6477;
-  --line: #d8cfbd;
-  --line-2: #c9bfab;
+  --paper: #ffffff;
+  --paper-2: #f4f4f5;
+  --paper-3: #e7e7ea;
+  --card: #ffffff;
+  --ink: #0b0b0d;
+  --ink-2: #2a2a2e;
+  --muted: #6f6f76;
+  --line: #e7e7ea;
+  --line-2: #d4d4d8;
   --lime: #c6f432;
   --lime-2: #a8d81c;
   --coral: #ff6b4a;
@@ -24,9 +24,9 @@
   --heart: #ff5c8a;
   --code: #17121f;
   /* readable highlight for text/icons/rings on this theme */
-  --hi: #6b4cff;
-  --stage: #e7e0d0;
-  --track: #ddd5c3;
+  --hi: #0b0b0d;
+  --stage: #f4f4f5;
+  --track: #e7e7ea;
   --r: 14px;
   --r-lg: 22px;
   --ease: cubic-bezier(.2, .8, .2, 1);

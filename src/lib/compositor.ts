@@ -5,6 +5,7 @@ import type { Aspect, Clip, Doc, Overlay, Source } from './types';
 import { cameraPath, focusAt } from './smartcrop';
 import { drawCaptions, type Page } from './captions';
 import { clamp, easeOutBack } from './util';
+import { lookFilter } from './look';
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -90,6 +91,8 @@ export interface DrawOpts {
   t: number; // timeline time
   pages: Page[];
   images: Map<string, CanvasImageSource>;
+  /** timeline length, for the progress bar */
+  total?: number;
   /** skip selected overlay outline etc. (export) */
   clean?: boolean;
   selectedOverlayId?: string | null;
@@ -100,11 +103,19 @@ export function drawVideoLayer(ctx: Ctx, f: FrameInput, doc: Doc, W: number, H: 
   ctx.fillRect(0, 0, W, H);
   const { img, src, clip } = f;
   if (!img || !src || !clip) return;
+  const filter = lookFilter(doc.look);
+  ctx.save();
+  ctx.filter = filter;
+  drawVideoInner(ctx, img, src, clip, f.srcTime, doc, W, H);
+  ctx.restore();
+}
+
+function drawVideoInner(ctx: Ctx, img: CanvasImageSource, src: Source, clip: Clip, srcTime: number, doc: Doc, W: number, H: number) {
   const fit = doc.format.fit;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   if (fit === 'smart' || fit === 'fill') {
-    const r = coverCrop(src, clip, doc, f.srcTime, W / H);
+    const r = coverCrop(src, clip, doc, srcTime, W / H);
     ctx.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, W, H);
     return;
   }
@@ -127,6 +138,21 @@ export function drawFrame(ctx: Ctx, f: FrameInput, o: DrawOpts) {
     if (o.t < ov.start || o.t >= ov.end) continue;
     drawOverlay(ctx, ov, o.t, o.W, o.H, o.images);
   }
+  if (o.doc.progress?.enabled && o.total) drawProgress(ctx, o.doc, o.t / o.total, o.W, o.H);
+}
+
+/** Retention bar: fills left→right over the length of the video. */
+export function drawProgress(ctx: Ctx, doc: Doc, k: number, W: number, H: number) {
+  const p = doc.progress;
+  const h = Math.max(2, Math.round(p.thickness * H));
+  const y = p.position === 'top' ? 0 : H - h;
+  ctx.save();
+  ctx.filter = 'none';
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.fillRect(0, y, W, h);
+  ctx.fillStyle = p.color;
+  ctx.fillRect(0, y, Math.round(clamp(k, 0, 1) * W), h);
+  ctx.restore();
 }
 
 // ---------------------------------------------------------------------------

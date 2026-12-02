@@ -4,7 +4,8 @@ import { useStore } from '../lib/store';
 import { importFiles } from '../lib/importer';
 import { ACCEPT } from '../lib/media';
 import type { Aspect } from '../lib/types';
-import { Logo, Segmented, ThemeToggle } from './ui';
+import { Logo, Segmented } from './ui';
+import { Bulb } from './Bulb';
 import { Shortcuts } from './Shortcuts';
 
 const ASPECTS: { value: Aspect; label: string; title: string }[] = [
@@ -33,6 +34,8 @@ export function TopBar() {
 
   return (
     <header className="flex h-[60px] shrink-0 items-center gap-3 border-b-2 border-ink bg-paper px-3">
+      {/* hangs from under the top bar, over the empty top-right corner of the stage */}
+      <Bulb length={34} style={{ top: 60, right: 64 }} />
       <button className="rounded-[10px] p-0.5 transition-transform hover:-rotate-6" title="Close project" onClick={() => confirm(CLOSE_MSG) && reset()}>
         <Logo className="h-9 w-9" />
       </button>
@@ -82,7 +85,6 @@ export function TopBar() {
           <Redo2 className="h-4 w-4" />
         </button>
         <Shortcuts />
-        <ThemeToggle />
         <button className="btn-accent ml-1.5 h-10 px-5 text-[14px]" onClick={() => setExportOpen(true)} title="Export (Ctrl+E)">
           <Download className="h-4 w-4" /> Export
         </button>

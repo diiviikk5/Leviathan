@@ -2,6 +2,7 @@
 // (with pitch-preserving time-stretch for constant speed changes).
 
 import type { Clip, Doc, Source } from './types';
+import { musicGain, speechRegions, type MusicAsset } from './music';
 import { layoutClips, outToSrc, speedAtSrc } from './timing';
 
 export async function toMono16k(buf: AudioBuffer): Promise<Float32Array> {
@@ -28,10 +29,12 @@ export function detectSpeech(mono: Float32Array, sr: number, opts: { pad?: numbe
     for (let j = i * hop; j < (i + 1) * hop; j++) sum += mono[j] * mono[j];
     db[i] = 10 * Math.log10(sum / hop + 1e-10);
   }
-  const sorted = Array.from(db).sort((a, b) => a - b);
-  const floor = sorted[Math.floor(n * 0.12)];
-  const peak = sorted[Math.floor(n * 0.98)];
-  const thr = Math.max(floor + 8, peak - 38, -55);
+  // Ignore digital silence (padding, muted tails) — it would drag the noise floor to -100 dB.
+  const live = Array.from(db).filter((v) => v > -85).sort((a, b) => a - b);
+  if (!live.length) return [];
+  const floor = live[Math.floor(live.length * 0.12)];
+  const peak = live[Math.floor(live.length * 0.98)];
+  const thr = Math.max(floor + 8, peak - 30, -55);
   const regions: [number, number][] = [];
   let start = -1;
   for (let i = 0; i <= n; i++) {
@@ -136,7 +139,7 @@ async function resampleTo(buf: AudioBuffer, sr: number, from: number, to: number
   return ctx.startRendering();
 }
 
-export async function mixdown(doc: Doc, sources: Record<string, Source>, sr = 48000): Promise<AudioBuffer> {
+export async function mixdown(doc: Doc, sources: Record<string, Source>, sr = 48000, musicAssets: Record<string, MusicAsset> = {}): Promise<AudioBuffer> {
   const layout = layoutClips(doc.clips);
   const total = Math.max(1, Math.ceil(layout.total * sr));
   const out = new AudioBuffer({ length: total, numberOfChannels: 2, sampleRate: sr });
@@ -164,6 +167,28 @@ export async function mixdown(doc: Doc, sources: Record<string, Source>, sr = 48
       else if (n - i < fade) g *= (n - i) / fade;
       L[offset + i] += (chans[0][i] ?? 0) * g;
       R[offset + i] += (chans[1][i] ?? 0) * g;
+    }
+  }
+  // Background music: looped from the chosen offset, ducked under speech, faded.
+  const m = doc.music;
+  const asset = m ? musicAssets[m.id] : undefined;
+  if (m && asset) {
+    const song = await resampleTo(asset.buffer, sr, 0, asset.buffer.duration);
+    const sl = song.getChannelData(0), srr = song.getChannelData(1);
+    const regions = speechRegions(doc, sources);
+    const block = Math.round(sr * 0.01);
+    let pos = Math.round(m.offset * sr) % Math.max(1, song.length);
+    let g0 = musicGain(m, regions, 0, layout.total);
+    for (let i = 0; i < total; i += block) {
+      const g1 = musicGain(m, regions, (i + block) / sr, layout.total);
+      const n = Math.min(block, total - i);
+      for (let j = 0; j < n; j++) {
+        const g = g0 + ((g1 - g0) * j) / block; // per-sample ramp, no zipper noise
+        L[i + j] += sl[pos] * g;
+        R[i + j] += srr[pos] * g;
+        if (++pos >= song.length) pos = 0;
+      }
+      g0 = g1;
     }
   }
   // Soft limiter so volume boosts never clip harshly.

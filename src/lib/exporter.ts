@@ -16,6 +16,7 @@ import {
   type InputVideoTrack,
 } from 'mediabunny';
 import { openInput } from './media';
+import { useStore } from './store';
 import { mixdown } from './audio';
 import { buildPages, loadCaptionFonts, timelineWords } from './captions';
 import { drawFrame, outputSize } from './compositor';
@@ -71,7 +72,8 @@ export async function exportVideo(
 
   const videoCodec = await getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1'], { width, height });
   if (!videoCodec) throw new Error('This browser can’t encode video at this size. Try a lower resolution.');
-  const hasAudio = doc.clips.some((c) => sources[c.sourceId]?.audio && c.volume > 0);
+  const musicAssets = useStore.getState().musicAssets;
+  const hasAudio = doc.clips.some((c) => sources[c.sourceId]?.audio && c.volume > 0) || !!(doc.music && musicAssets[doc.music.id]);
   const audioCodec = hasAudio ? await getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate: 48000 }) : null;
 
   await loadCaptionFonts();
@@ -101,7 +103,7 @@ export async function exportVideo(
     // --- audio first (fast), in 1s chunks for encoder backpressure ---
     if (audioSource) {
       onProgress({ phase: 'audio', progress: 0 });
-      const mix = await mixdown(doc, sources, 48000);
+      const mix = await mixdown(doc, sources, 48000, musicAssets);
       const chunk = 48000;
       for (let i = 0; i < mix.length; i += chunk) {
         await abortIfNeeded();
@@ -147,7 +149,7 @@ export async function exportVideo(
         drawFrame(
           ctx,
           { img: wc?.canvas ?? null, src, clip, srcTime: srcTimes[k] },
-          { doc, W: width, H: height, t, pages, images, clean: true },
+          { doc, W: width, H: height, t, pages, images, clean: true, total },
         );
         await videoSource.add(t, 1 / fps);
         k++;
