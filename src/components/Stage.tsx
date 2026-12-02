@@ -1,0 +1,284 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ChevronFirst, ChevronLast, Crosshair, Loader2, Move, Pause, Play, Repeat, ScanFace } from 'lucide-react';
+import { useStore } from '../lib/store';
+import { Player } from '../lib/player';
+import { aspectRatio, hitOverlay, overlaySize } from '../lib/compositor';
+import { layoutClips, locate } from '../lib/timing';
+import { clamp, fmtTime } from '../lib/util';
+import { cx } from './ui';
+
+export let activePlayer: Player | null = null;
+
+function TimeReadout() {
+  const time = useStore((s) => s.time);
+  const total = useStore((s) => layoutClips(s.doc.clips).total);
+  return (
+    <div className="tnum font-mono text-[12px]">
+      <span className="text-fg">{fmtTime(time, true)}</span>
+      <span className="text-mute"> / {fmtTime(total, true)}</span>
+    </div>
+  );
+}
+
+function Transport({ loop, setLoop }: { loop: boolean; setLoop: (v: boolean) => void }) {
+  const playing = useStore((s) => s.playing);
+  const { togglePlay, setTime } = useStore.getState();
+  return (
+    <div className="flex h-12 shrink-0 items-center justify-center gap-4">
+      <div className="w-[150px] text-right">
+        <TimeReadout />
+      </div>
+      <div className="flex items-center gap-1">
+        <button className="btn-ghost h-8 w-8 px-0" title="Go to start (Home)" onClick={() => setTime(0)}>
+          <ChevronFirst className="h-4 w-4" />
+        </button>
+        <button
+          className="grid h-10 w-10 place-items-center rounded-full bg-fg text-bg transition hover:scale-105 active:scale-95"
+          onClick={togglePlay}
+          title="Play / pause (Space)"
+        >
+          {playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}
+        </button>
+        <button
+          className="btn-ghost h-8 w-8 px-0"
+          title="Go to end (End)"
+          onClick={() => setTime(layoutClips(useStore.getState().doc.clips).total)}
+        >
+          <ChevronLast className="h-4 w-4" />
+        </button>
+      </div>
+      <div className="w-[150px]">
+        <button className={cx('btn-ghost h-8', loop && 'text-accent')} onClick={() => setLoop(!loop)} title="Loop playback">
+          <Repeat className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SmartBadge() {
+  const job = useStore((s) => s.smartJob);
+  const fit = useStore((s) => s.doc.format.fit);
+  if (fit !== 'smart' || job.status === 'idle') return null;
+  return (
+    <div className="chip absolute left-3 top-3 z-10 bg-ink-1/80 backdrop-blur">
+      {job.status === 'running' ? <Loader2 className="h-3 w-3 animate-spin text-accent" /> : <ScanFace className="h-3 w-3 text-accent" />}
+      {job.message}
+    </div>
+  );
+}
+
+type Drag =
+  | { kind: 'overlay'; id: string; dx: number; dy: number }
+  | { kind: 'overlay-scale'; id: string; cx: number; cy: number; d0: number; s0: number }
+  | { kind: 'overlay-rotate'; id: string; cx: number; cy: number }
+  | { kind: 'captions'; dy: number }
+  | { kind: 'reframe'; clipId: string; x0: number; y0: number; ox: number; oy: number };
+
+export function Stage() {
+  const wrap = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const [loop, setLoop] = useState(false);
+  const [hint, setHint] = useState<string | null>(null);
+  const drag = useRef<Drag | null>(null);
+
+  const aspect = useStore((s) => s.doc.format.aspect);
+  const firstSrc = useStore((s) => s.sources[s.doc.clips[0]?.sourceId]);
+  const ratio = aspectRatio(aspect, firstSrc);
+  const selectedOverlay = useStore((s) => s.doc.overlays.find((o) => o.id === s.selectedOverlayId) ?? null);
+  const time = useStore((s) => (s.selectedOverlayId ? s.time : 0));
+
+  useEffect(() => {
+    const p = new Player(canvas.current!);
+    activePlayer = p;
+    return () => {
+      p.destroy();
+      activePlayer = null;
+    };
+  }, []);
+
+  // Loop playback.
+  useEffect(() => {
+    if (!loop) return;
+    return useStore.subscribe((s, prev) => {
+      if (prev.playing && !s.playing && s.time >= layoutClips(s.doc.clips).total - 0.05) {
+        useStore.setState({ time: 0, playing: true });
+      }
+    });
+  }, [loop]);
+
+  useLayoutEffect(() => {
+    const el = wrap.current!;
+    const ro = new ResizeObserver(() => {
+      const pad = 28;
+      const aw = el.clientWidth - pad * 2;
+      const ah = el.clientHeight - pad * 2;
+      let w = aw, h = aw / ratio;
+      if (h > ah) { h = ah; w = ah * ratio; }
+      setBox({ w: Math.max(10, Math.floor(w)), h: Math.max(10, Math.floor(h)) });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ratio]);
+
+  useEffect(() => {
+    if (!activePlayer || !box.w) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    // Render at display resolution (crisp) but cap at 1080p-equivalent for speed.
+    const scale = Math.min(dpr, 1080 / Math.min(box.w, box.h));
+    activePlayer.resize(Math.round(box.w * scale), Math.round(box.h * scale));
+  }, [box]);
+
+  const toCanvas = (e: React.PointerEvent) => {
+    const r = canvas.current!.getBoundingClientRect();
+    const p = activePlayer!;
+    return { x: ((e.clientX - r.left) / r.width) * p.W, y: ((e.clientY - r.top) / r.height) * p.H, r };
+  };
+
+  const onDown = (e: React.PointerEvent) => {
+    if (!activePlayer) return;
+    const st = useStore.getState();
+    const { x, y } = toCanvas(e);
+    const p = activePlayer;
+    const ctx = canvas.current!.getContext('2d')!;
+    const ov = hitOverlay(ctx, st.doc, st.time, x, y, p.W, p.H, p.images);
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    if (ov) {
+      st.selectOverlay(ov.id);
+      drag.current = { kind: 'overlay', id: ov.id, dx: x / p.W - ov.x, dy: y / p.H - ov.y };
+      return;
+    }
+    st.selectOverlay(null);
+    const cap = st.doc.captions;
+    const capY = cap.y * p.H;
+    if (cap.enabled && st.doc.words.length && Math.abs(y - capY) < cap.size * p.W * 1.3) {
+      drag.current = { kind: 'captions', dy: y / p.H - cap.y };
+      return;
+    }
+    const { index } = locate(layoutClips(st.doc.clips), st.time);
+    const clip = st.doc.clips[index];
+    if (clip) drag.current = { kind: 'reframe', clipId: clip.id, x0: x, y0: y, ox: clip.offsetX, oy: clip.offsetY };
+  };
+
+  const onMove = (e: React.PointerEvent) => {
+    if (!activePlayer) return;
+    const p = activePlayer;
+    const { x, y } = toCanvas(e);
+    const d = drag.current;
+    const st = useStore.getState();
+    if (!d) {
+      // Hover hints.
+      const ctx = canvas.current!.getContext('2d')!;
+      const ov = hitOverlay(ctx, st.doc, st.time, x, y, p.W, p.H, p.images);
+      const cap = st.doc.captions;
+      if (ov) setHint('Drag to move');
+      else if (cap.enabled && st.doc.words.length && Math.abs(y - cap.y * p.H) < cap.size * p.W * 1.3) setHint('Drag captions up or down');
+      else setHint(st.doc.format.fit === 'smart' ? 'Drag to nudge the framing' : 'Drag to reframe');
+      return;
+    }
+    if (d.kind === 'overlay') {
+      st.commit((doc) => {
+        const o = doc.overlays.find((q) => q.id === d.id);
+        if (o) { o.x = clamp(x / p.W - d.dx, 0, 1); o.y = clamp(y / p.H - d.dy, 0, 1); }
+      }, `move-${d.id}`);
+    } else if (d.kind === 'overlay-scale') {
+      const dist = Math.hypot(x - d.cx, y - d.cy);
+      st.commit((doc) => {
+        const o = doc.overlays.find((q) => q.id === d.id);
+        if (o) o.scale = clamp((d.s0 * dist) / d.d0, 0.02, 0.8);
+      }, `scale-${d.id}`);
+    } else if (d.kind === 'overlay-rotate') {
+      const ang = (Math.atan2(y - d.cy, x - d.cx) * 180) / Math.PI + 90;
+      st.commit((doc) => {
+        const o = doc.overlays.find((q) => q.id === d.id);
+        if (o) o.rotation = Math.round(e.shiftKey ? Math.round(ang / 15) * 15 : ang);
+      }, `rot-${d.id}`);
+    } else if (d.kind === 'captions') {
+      st.commit((doc) => void (doc.captions.y = clamp(y / p.H - d.dy, 0.08, 0.92)), 'cap-y');
+    } else if (d.kind === 'reframe') {
+      const clip = st.doc.clips.find((c) => c.id === d.clipId);
+      const src = clip && st.sources[clip.sourceId];
+      if (!clip || !src) return;
+      // Dragging the picture right should move the crop window left.
+      const cover = st.doc.format.fit === 'smart' || st.doc.format.fit === 'fill';
+      const sx = cover ? -(x - d.x0) / p.W * (p.W / p.H) / (src.width / src.height) : (x - d.x0) / p.W;
+      const sy = cover ? -(y - d.y0) / p.H : (y - d.y0) / p.H;
+      st.commit((doc) => {
+        const c = doc.clips.find((q) => q.id === d.clipId);
+        if (c) { c.offsetX = clamp(d.ox + sx, -1, 1); c.offsetY = clamp(d.oy + sy, -1, 1); }
+      }, `reframe-${d.clipId}`);
+    }
+  };
+
+  const onUp = () => {
+    drag.current = null;
+  };
+
+  // Handles for the selected overlay (DOM, positioned over the canvas).
+  let handles: React.ReactNode = null;
+  if (selectedOverlay && activePlayer && box.w && time >= selectedOverlay.start && time < selectedOverlay.end) {
+    const p = activePlayer;
+    const ctx = canvas.current!.getContext('2d')!;
+    const sz = overlaySize(ctx, selectedOverlay, p.H, p.images);
+    const k = box.w / p.W;
+    const w = sz.w * k + 16, h = sz.h * k + 16;
+    const startHandle = (kind: 'overlay-scale' | 'overlay-rotate') => (e: React.PointerEvent) => {
+      e.stopPropagation();
+      (e.target as HTMLElement).setPointerCapture(e.pointerId);
+      const cx = selectedOverlay.x * p.W, cy = selectedOverlay.y * p.H;
+      const { x, y } = toCanvas(e);
+      drag.current = kind === 'overlay-scale'
+        ? { kind, id: selectedOverlay.id, cx, cy, d0: Math.max(4, Math.hypot(x - cx, y - cy)), s0: selectedOverlay.scale }
+        : { kind, id: selectedOverlay.id, cx, cy };
+    };
+    handles = (
+      <div
+        className="pointer-events-none absolute"
+        style={{ left: selectedOverlay.x * box.w, top: selectedOverlay.y * box.h, width: w, height: h, transform: `translate(-50%,-50%) rotate(${selectedOverlay.rotation}deg)` }}
+      >
+        <div className="absolute inset-0 rounded-md border border-accent/80 shadow-[0_0_0_1px_rgba(0,0,0,0.4)]" />
+        <div
+          onPointerDown={startHandle('overlay-scale')}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          className="pointer-events-auto absolute -bottom-1.5 -right-1.5 h-3 w-3 cursor-nwse-resize rounded-full border-2 border-accent bg-white"
+        />
+        <div
+          onPointerDown={startHandle('overlay-rotate')}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          className="pointer-events-auto absolute -top-6 left-1/2 h-3 w-3 -translate-x-1/2 cursor-grab rounded-full border-2 border-accent bg-white"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-col checker">
+      <div ref={wrap} className="relative min-h-0 flex-1">
+        <SmartBadge />
+        <div className="absolute inset-0 grid place-items-center">
+          <div className="relative" style={{ width: box.w, height: box.h }}>
+            <canvas
+              ref={canvas}
+              className="block h-full w-full rounded-md glow-ring"
+              style={{ cursor: hint === 'Drag to move' ? 'move' : hint?.startsWith('Drag captions') ? 'ns-resize' : 'grab' }}
+              onPointerDown={onDown}
+              onPointerMove={onMove}
+              onPointerUp={onUp}
+              onPointerLeave={() => !drag.current && setHint(null)}
+            />
+            {handles}
+            {hint && (
+              <div className="pointer-events-none absolute -bottom-7 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap text-[11px] text-mute">
+                {hint.startsWith('Drag to nudge') ? <Crosshair className="h-3 w-3" /> : <Move className="h-3 w-3" />} {hint}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      <Transport loop={loop} setLoop={setLoop} />
+    </div>
+  );
+}

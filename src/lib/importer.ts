@@ -1,0 +1,69 @@
+import { buildThumbs, computePeaks, decodeAudio, probe } from './media';
+import { analyzeSource } from './smartcrop';
+import { useStore } from './store';
+import type { Source } from './types';
+
+const queue: Source[] = [];
+let analyzing = false;
+
+export async function importFiles(files: File[] | FileList) {
+  const list = Array.from(files).filter((f) => f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm|mkv)$/i.test(f.name));
+  const { notify } = useStore.getState();
+  if (!list.length) {
+    notify('Drop a video file (MP4, MOV, WebM, MKV)', 'error');
+    return;
+  }
+  for (const file of list) {
+    try {
+      const src = await probe(file);
+      useStore.getState().addSource(src);
+      void enrich(src);
+    } catch (e) {
+      notify(e instanceof Error ? e.message : `Couldn’t open ${file.name}`, 'error');
+    }
+  }
+}
+
+async function enrich(src: Source) {
+  const { patchSource } = useStore.getState();
+  // Audio + waveform and filmstrip run concurrently.
+  const audioJob = (async () => {
+    if (!src.hasAudio) return;
+    try {
+      const audio = await decodeAudio(src.file, src.duration);
+      if (audio) patchSource(src.id, { audio, peaks: computePeaks(audio, src.peaksPerSecond) });
+    } catch (e) {
+      console.warn('audio decode failed', e);
+    }
+  })();
+  const thumbJob = buildThumbs(src.file, src.duration, (thumbs, thumbInterval) => patchSource(src.id, { thumbs, thumbInterval })).catch((e) =>
+    console.warn('thumbs failed', e),
+  );
+  await Promise.all([audioJob, thumbJob]);
+  queue.push(src);
+  void runAnalysis();
+}
+
+async function runAnalysis() {
+  if (analyzing) return;
+  analyzing = true;
+  const { setJob, patchSource } = useStore.getState();
+  while (queue.length) {
+    const src = queue.shift()!;
+    if (!useStore.getState().sources[src.id]) continue;
+    setJob('smartJob', { status: 'running', progress: 0, message: 'Finding the action…' });
+    try {
+      const smart = await analyzeSource(src, (p) => setJob('smartJob', { progress: p, message: `Tracking subjects · ${Math.round(p * 100)}%` }));
+      patchSource(src.id, { smart });
+      setJob('smartJob', {
+        status: 'done',
+        progress: 1,
+        message: smart.facesFound > 0 ? `Tracking faces · ${smart.cuts.length + 1} shot${smart.cuts.length ? 's' : ''}` : `Tracking motion · ${smart.cuts.length + 1} shot${smart.cuts.length ? 's' : ''}`,
+      });
+    } catch (e) {
+      console.warn('analysis failed', e);
+      setJob('smartJob', { status: 'error', progress: 0, message: 'Smart tracking unavailable — using centre crop' });
+    }
+  }
+  analyzing = false;
+}
